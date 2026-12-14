@@ -48,7 +48,9 @@ flutter pub get
 flutter run
 ```
 
-Backend: see [`backend/README.md`](backend/README.md).
+Importing a recording needs the backend running, see [`backend/README.md`](backend/README.md).
+The emulators find it on their own. On a real phone, start the backend with `--host 0.0.0.0` and run
+`flutter run --dart-define=API_URL=http://<address of the computer>:8000`.
 
 Tests:
 
@@ -63,8 +65,10 @@ CI runs both on every push / PR (GitHub Actions).
 
 - [x] Project skeleton
 - [ ] Firebase setup (`flutterfire configure`)
-- [ ] Import recording
-- [ ] Choose the speech-to-text provider (needs word timestamps)
-- [ ] Transcript view with tap-to-seek
-- [ ] Glossary, slides, review questions
+- [x] Import recording
+- [x] Choose the speech-to-text provider (needs word timestamps): Whisper, in our backend
+- [x] Transcript view with tap-to-seek
+- [ ] Glossary: page done, still with fake data
+- [ ] Review questions
+- [ ] Slides
 - [ ] Design Document

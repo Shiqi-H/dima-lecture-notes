@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- To talk to the processing service -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="lecture_notes"
         android:name="${applicationName}"

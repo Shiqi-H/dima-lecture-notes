@@ -14,7 +14,7 @@ void main() {
 
     await tester.tap(find.text('Lecture 1 - Introduction'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Transcript of'), findsOneWidget);
+    expect(find.text('This lecture has no recording'), findsOneWidget);
   });
 
   testWidgets('tablet: shows two panes', (tester) async {
@@ -27,7 +27,7 @@ void main() {
 
     await tester.tap(find.text('Lecture 2 - Flutter basics'));
     await tester.pump();
-    expect(find.textContaining('Transcript of'), findsOneWidget);
+    expect(find.text('This lecture has no recording'), findsOneWidget);
     expect(find.text('My lectures'), findsOneWidget); // still on home
   });
 }

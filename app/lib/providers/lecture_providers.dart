@@ -1,10 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/lecture.dart';
+import '../services/recording_importer.dart';
 
-/// Fake data for now, will come from Firestore later.
-final lecturesProvider = Provider<List<Lecture>>((ref) {
-  return [
+final recordingImporterProvider = Provider((ref) => RecordingImporter());
+
+/// The lectures of the user. Kept in memory for now, will come from Firestore
+/// later. Starts with two fake ones.
+class LecturesNotifier extends Notifier<List<Lecture>> {
+  @override
+  List<Lecture> build() => [
     Lecture(
       id: '1',
       course: 'DIMA',
@@ -18,7 +23,32 @@ final lecturesProvider = Provider<List<Lecture>>((ref) {
       date: DateTime(2026, 9, 29),
     ),
   ];
-});
+
+  /// Copies the recording into the app and adds a lecture for it.
+  Future<Lecture> addRecording(
+    PickedRecording recording, {
+    required String title,
+    required String course,
+  }) async {
+    final now = DateTime.now();
+    final id = '${now.microsecondsSinceEpoch}';
+    final lecture = Lecture(
+      id: id,
+      course: course,
+      title: title,
+      date: now,
+      audioPath: await ref
+          .read(recordingImporterProvider)
+          .save(recording, id: id),
+    );
+    state = [...state, lecture];
+    return lecture;
+  }
+}
+
+final lecturesProvider = NotifierProvider<LecturesNotifier, List<Lecture>>(
+  LecturesNotifier.new,
+);
 
 final lectureByIdProvider = Provider.family<Lecture?, String>((ref, id) {
   final lectures = ref.watch(lecturesProvider);

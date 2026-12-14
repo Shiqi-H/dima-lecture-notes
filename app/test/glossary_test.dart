@@ -57,10 +57,12 @@ void main() {
       ProviderScope(
         overrides: [
           glossaryTermsProvider.overrideWithValue(terms),
-          lecturesProvider.overrideWithValue([
-            for (final c in ['DIMA', 'DIMA', 'C++ / OOP'])
-              Lecture(id: c, course: c, title: c, date: DateTime(2026)),
-          ]),
+          lecturesProvider.overrideWithBuild(
+            (ref, notifier) => [
+              for (final c in ['DIMA', 'DIMA', 'C++ / OOP'])
+                Lecture(id: c, course: c, title: c, date: DateTime(2026)),
+            ],
+          ),
         ],
         child: const LectureNotesApp(),
       ),
