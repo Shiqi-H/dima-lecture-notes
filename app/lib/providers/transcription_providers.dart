@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/lecture.dart';
 import '../models/transcript.dart';
 import '../models/transcription_job.dart';
 import '../services/processing_api.dart';
 import 'lecture_providers.dart';
+import 'user_providers.dart';
 
 final processingApiProvider = Provider((ref) => ProcessingApi());
 
@@ -34,7 +36,8 @@ class TranscriptionFailed extends TranscriptionState {
   final String message;
 }
 
-/// Uploads the recording of a lecture and follows its transcription.
+/// Uploads the recording of a lecture, follows its transcription and saves the
+/// result.
 class TranscriptionNotifier extends Notifier<TranscriptionState> {
   TranscriptionNotifier(this.lectureId);
 
@@ -46,31 +49,64 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
   final String lectureId;
 
   @override
-  TranscriptionState build() => const TranscriptionNotStarted();
+  TranscriptionState build() {
+    // the app was closed during the transcription: go on following it
+    if (_lecture?.jobId != null) {
+      Future.microtask(_run);
+      return const TranscriptionRunning(null);
+    }
+    return const TranscriptionNotStarted();
+  }
+
+  /// Null if it was deleted.
+  Lecture? get _lecture => ref.read(lectureByIdProvider(lectureId));
 
   Future<void> start() async {
-    final audioPath = ref.read(lectureByIdProvider(lectureId))?.audioPath;
-    if (audioPath == null || state is TranscriptionRunning) return;
-
+    if (state is TranscriptionRunning) return;
     state = const TranscriptionRunning(null);
+    await _run();
+  }
+
+  Future<void> _run() async {
+    if (!ref.mounted) return;
     final api = ref.read(processingApiProvider);
+    // the user could sign out in the meantime
+    final repository = ref.read(userRepositoryProvider);
     try {
-      final id = await api.createJob(audioPath);
+      var jobId = _lecture?.jobId;
+      if (jobId == null) {
+        final storage = ref.read(recordingStorageProvider);
+        jobId = await api.createJob((await storage.find(lectureId))!);
+        if (!ref.mounted) return;
+        repository?.saveJobId(lectureId, jobId).ignore();
+      }
+
       var failures = 0;
       while (ref.mounted) {
         try {
-          final job = await api.getJob(id);
+          final job = await api.getJob(jobId);
           failures = 0;
           if (!ref.mounted) return;
-          state = _stateOf(job);
-          if (state is! TranscriptionRunning) return;
+          state = job == null
+              ? const TranscriptionFailed('The transcription was interrupted')
+              : _stateOf(job);
+          if (state is! TranscriptionRunning) break;
         } on Exception {
           if (++failures == maxFailures) rethrow;
         }
         await Future<void>.delayed(pollInterval);
       }
+      if (!ref.mounted) return;
+      // these fail if the lecture was deleted in the meantime, which is fine
+      switch (state) {
+        case TranscriptionDone(:final transcript):
+          repository?.saveTranscript(lectureId, transcript).ignore();
+        case _:
+          repository?.saveJobId(lectureId, null).ignore();
+      }
     } on Exception {
       if (!ref.mounted) return;
+      // the job id stays saved: trying again goes on from here
       state = const TranscriptionFailed(
         'Could not reach the transcription service',
       );

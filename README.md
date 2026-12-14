@@ -35,18 +35,29 @@ turns a lecture recording into notes you can actually study from:
 ## Tech stack
 
 - **Flutter** + **Riverpod** for state management, **go_router** for navigation
-- **Firebase** (Auth, Firestore, Storage) - not set up yet
+- **Firebase**: Auth for the accounts, Firestore for lectures and transcripts. Recordings stay on the device
 - **Python 3.12 / FastAPI** service for the heavy processing (speech-to-text, glossary, slide alignment)
 
 ## How to run
 
-App:
+App, with the Firebase emulators (no Firebase account needed, but the
+[Firebase CLI](https://firebase.google.com/docs/cli) and Java are):
+
+```bash
+cd app
+firebase emulators:start --project demo-dima-lecture-notes --import=.firebase-emulator --export-on-exit
+```
+
+and in another terminal:
 
 ```bash
 cd app
 flutter pub get
-flutter run
+flutter run --dart-define=FIREBASE_EMULATOR=true
 ```
+
+Without `FIREBASE_EMULATOR` the app uses the project in `lib/firebase_options.dart`, which is only a
+placeholder until we run `flutterfire configure`.
 
 Importing a recording needs the backend running, see [`backend/README.md`](backend/README.md).
 The emulators find it on their own. On a real phone, start the backend with `--host 0.0.0.0` and run
@@ -64,7 +75,8 @@ CI runs both on every push / PR (GitHub Actions).
 ## Status / TODO
 
 - [x] Project skeleton
-- [ ] Firebase setup (`flutterfire configure`)
+- [x] Accounts, lectures and transcripts saved in Firestore
+- [ ] Create the real Firebase project (`flutterfire configure`, `firebase deploy --only firestore`)
 - [x] Import recording
 - [x] Choose the speech-to-text provider (needs word timestamps): Whisper, in our backend
 - [x] Transcript view with tap-to-seek

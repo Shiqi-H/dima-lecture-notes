@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 
 import '../models/transcription_job.dart';
+import '../utils/local_host.dart';
 
 /// Talks to our Python processing service (see ../../../backend).
 class ProcessingApi {
@@ -24,11 +25,7 @@ class ProcessingApi {
   /// `flutter run --dart-define=API_URL=http://192.168.1.10:8000`
   static String get _defaultUrl {
     const fromBuild = String.fromEnvironment('API_URL');
-    if (fromBuild.isNotEmpty) return fromBuild;
-    // inside the Android emulator, localhost is the emulator itself
-    return defaultTargetPlatform == TargetPlatform.android
-        ? 'http://10.0.2.2:8000'
-        : 'http://localhost:8000';
+    return fromBuild.isNotEmpty ? fromBuild : 'http://$localHost:8000';
   }
 
   /// Uploads a recording and starts transcribing it. Returns the job id.
@@ -41,10 +38,12 @@ class ProcessingApi {
     return (await _parse(response, expectedStatus: 202)).id;
   }
 
-  Future<TranscriptionJob> getJob(String id) async {
+  /// Null if the service does not know the job, e.g. because it was restarted.
+  Future<TranscriptionJob?> getJob(String id) async {
     final response = await _client
         .get(Uri.parse('$baseUrl/jobs/$id'))
         .timeout(const Duration(seconds: 20));
+    if (response.statusCode == HttpStatus.notFound) return null;
     return _parse(response, expectedStatus: 200);
   }
 

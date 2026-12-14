@@ -1,12 +1,23 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'providers/user_providers.dart';
 import 'screens/glossary_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/lecture_screen.dart';
+import 'screens/login_screen.dart';
 
-GoRouter createRouter() => GoRouter(
+/// Shows the login page whenever [userId] is null.
+GoRouter createRouter(ValueNotifier<String?> userId) => GoRouter(
+  refreshListenable: userId,
+  redirect: (context, state) {
+    final atLogin = state.matchedLocation == '/login';
+    if (userId.value == null) return atLogin ? null : '/login';
+    return atLogin ? '/' : null;
+  },
   routes: [
+    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
     GoRoute(
       path: '/',
       builder: (context, state) => const HomeScreen(),
@@ -26,16 +37,30 @@ GoRouter createRouter() => GoRouter(
   ],
 );
 
-class LectureNotesApp extends StatefulWidget {
+class LectureNotesApp extends ConsumerStatefulWidget {
   const LectureNotesApp({super.key});
 
   @override
-  State<LectureNotesApp> createState() => _LectureNotesAppState();
+  ConsumerState<LectureNotesApp> createState() => _LectureNotesAppState();
 }
 
-class _LectureNotesAppState extends State<LectureNotesApp> {
+class _LectureNotesAppState extends ConsumerState<LectureNotesApp> {
+  late final _userId = ValueNotifier(ref.read(userIdProvider));
   // one router per app instance (a global one leaked state between tests)
-  final _router = createRouter();
+  late final _router = createRouter(_userId);
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(userIdProvider, (_, id) => _userId.value = id);
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    _userId.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

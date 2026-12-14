@@ -55,16 +55,21 @@ void main() {
       }, 200);
     }).getJob('abc');
 
-    expect(job.status, JobStatus.done);
+    expect(job!.status, JobStatus.done);
     expect(job.transcript!.language, 'it');
     final sentences = job.transcript!.sentences;
     expect(sentences.map((s) => s.text), ['Perché?', '大家好。']);
     expect(sentences.first.end, const Duration(milliseconds: 1250));
   });
 
+  test('an unknown job is null', () async {
+    final job = await api((_) async => http.Response('', 404)).getJob('abc');
+    expect(job, isNull);
+  });
+
   test('a server error becomes an exception', () {
     expect(
-      api((_) async => http.Response('', 404)).getJob('abc'),
+      api((_) async => http.Response('', 500)).getJob('abc'),
       throwsA(isA<HttpException>()),
     );
   });

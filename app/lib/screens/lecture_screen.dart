@@ -30,19 +30,25 @@ class LectureView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final lecture = ref.watch(lectureByIdProvider(lectureId));
-    if (lecture == null) {
+    final audio = ref.watch(audioPathProvider(lectureId));
+    if (ref.watch(lecturesProvider).isLoading || audio.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (ref.watch(lectureByIdProvider(lectureId)) == null) {
       return const Center(child: Text('Lecture not found'));
     }
-    final audioPath = lecture.audioPath;
-    if (audioPath == null) {
-      return const Center(child: Text('This lecture has no recording'));
-    }
+    final audioPath = audio.value;
     return SafeArea(
       top: false,
       child: Column(
         children: [
-          PlayerBar(audioPath: audioPath),
+          if (audioPath == null)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('The recording is on another device'),
+            )
+          else
+            PlayerBar(audioPath: audioPath),
           const Divider(height: 1),
           Expanded(
             child: _Transcription(lectureId: lectureId, audioPath: audioPath),
@@ -57,13 +63,20 @@ class _Transcription extends ConsumerWidget {
   const _Transcription({required this.lectureId, required this.audioPath});
 
   final String lectureId;
-  final String audioPath;
+  final String? audioPath;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final saved = ref.watch(transcriptProvider(lectureId));
     final state = ref.watch(transcriptionProvider(lectureId));
-    final start = ref.read(transcriptionProvider(lectureId).notifier).start;
+    // only possible on the device that has the recording
+    final start = audioPath == null
+        ? null
+        : ref.read(transcriptionProvider(lectureId).notifier).start;
 
+    if (saved.value case final transcript?) {
+      return TranscriptView(transcript: transcript, audioPath: audioPath);
+    }
     return switch (state) {
       TranscriptionDone(:final transcript) => TranscriptView(
         transcript: transcript,
@@ -74,6 +87,9 @@ class _Transcription extends ConsumerWidget {
             ? 'Preparing the transcription…'
             : 'Transcribing… ${(progress * 100).round()}%',
         child: LinearProgressIndicator(value: progress),
+      ),
+      TranscriptionNotStarted() when saved.isLoading => const Center(
+        child: CircularProgressIndicator(),
       ),
       TranscriptionNotStarted() => _Message(
         text: 'Not transcribed yet',

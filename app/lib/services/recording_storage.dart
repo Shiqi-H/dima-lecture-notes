@@ -12,9 +12,9 @@ class PickedRecording {
   final Stream<List<int>> Function() read;
 }
 
-/// Lets the user choose a recording and keeps a copy inside the app.
-class RecordingImporter {
-  /// Returns null if the user changes their mind.
+/// The recordings on this device, one file per lecture.
+class RecordingStorage {
+  /// Lets the user choose a recording. Null if they change their mind.
   Future<PickedRecording?> pick() async {
     // on iOS the "audio" type opens the music library instead of the files
     final isIos = defaultTargetPlatform == TargetPlatform.iOS;
@@ -28,12 +28,23 @@ class RecordingImporter {
     return PickedRecording(fileName: file.name, read: file.readAsByteStream);
   }
 
-  /// Copies the recording into the app folder and returns its path.
-  Future<String> save(PickedRecording recording, {required String id}) async {
+  // the path of the app folder can change when the app is updated, so it must
+  // not be saved anywhere
+  Future<File> _file(String lectureId) async {
     final documents = await getApplicationDocumentsDirectory();
-    final folder = Directory('${documents.path}/recordings');
-    await folder.create(recursive: true);
-    final file = File('${folder.path}/$id');
+    return File('${documents.path}/recordings/$lectureId');
+  }
+
+  /// Path of the recording, or null if it is not on this device.
+  Future<String?> find(String lectureId) async {
+    final file = await _file(lectureId);
+    return await file.exists() ? file.path : null;
+  }
+
+  /// Copies the recording into the app folder.
+  Future<void> save(String lectureId, PickedRecording recording) async {
+    final file = await _file(lectureId);
+    await file.parent.create(recursive: true);
     try {
       // copied in chunks: a recording can be hundreds of MB
       await recording.read().cast<List<int>>().pipe(file.openWrite());
@@ -41,6 +52,10 @@ class RecordingImporter {
       if (await file.exists()) await file.delete();
       rethrow;
     }
-    return file.path;
+  }
+
+  Future<void> delete(String lectureId) async {
+    final file = await _file(lectureId);
+    if (await file.exists()) await file.delete();
   }
 }

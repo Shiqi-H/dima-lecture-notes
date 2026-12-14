@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/language.dart';
 import '../providers/glossary_providers.dart';
+import '../providers/user_providers.dart';
 import '../utils/breakpoints.dart';
 import '../widgets/glossary_card.dart';
 
@@ -109,8 +110,8 @@ class _LanguagePicker extends ConsumerWidget {
               ],
               selected: {ref.watch(translationLanguageProvider)},
               onSelectionChanged: (selection) => ref
-                  .read(translationLanguageProvider.notifier)
-                  .select(selection.single),
+                  .read(userRepositoryProvider)
+                  ?.saveTranslationLanguage(selection.single),
             ),
           ],
         ),

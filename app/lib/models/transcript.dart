@@ -7,6 +7,12 @@ class Sentence {
       end = _seconds(json['end']),
       text = json['text'] as String;
 
+  Map<String, dynamic> toJson() => {
+    'start': start.inMilliseconds / 1000,
+    'end': end.inMilliseconds / 1000,
+    'text': text,
+  };
+
   final Duration start;
   final Duration end;
   final String text;
@@ -24,6 +30,11 @@ class Transcript {
         for (final s in json['sentences'] as List)
           Sentence.fromJson(s as Map<String, dynamic>),
       ];
+
+  Map<String, dynamic> toJson() => {
+    'language': language,
+    'sentences': [for (final s in sentences) s.toJson()],
+  };
 
   /// ISO 639-1 code of the language spoken in the lecture.
   final String language;

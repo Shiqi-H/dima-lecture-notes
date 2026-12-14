@@ -1,13 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lecture_notes/app.dart';
 import 'package:lecture_notes/models/glossary_term.dart';
 import 'package:lecture_notes/models/language.dart';
-import 'package:lecture_notes/models/lecture.dart';
 import 'package:lecture_notes/providers/glossary_providers.dart';
-import 'package:lecture_notes/providers/lecture_providers.dart';
 import 'package:lecture_notes/widgets/glossary_card.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'helpers.dart';
 
 const _stateTerm = GlossaryTerm(
   id: 's',
@@ -42,30 +41,22 @@ void main() {
   /// [course] from the home page.
   Future<void> openGlossary(
     WidgetTester tester, {
-    Size size = const Size(400, 800),
+    Size size = phone,
     Locale locale = const Locale('zh'),
     String course = 'DIMA',
     List<GlossaryTerm> terms = const [_stateTerm, _isolateTerm, _pointerTerm],
   }) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
     tester.platformDispatcher.localeTestValue = locale;
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          glossaryTermsProvider.overrideWithValue(terms),
-          lecturesProvider.overrideWithBuild(
-            (ref, notifier) => [
-              for (final c in ['DIMA', 'DIMA', 'C++ / OOP'])
-                Lecture(id: c, course: c, title: c, date: DateTime(2026)),
-            ],
-          ),
-        ],
-        child: const LectureNotesApp(),
-      ),
+    final app = TestApp();
+    await app.repository.saveLecture(lecture('1'));
+    await app.repository.saveLecture(lecture('2'));
+    await app.repository.saveLecture(lecture('3', course: 'C++ / OOP'));
+    await app.start(
+      tester,
+      size: size,
+      overrides: [glossaryTermsProvider.overrideWithValue(terms)],
     );
     await tester.tap(find.byTooltip('Glossary'));
     await tester.pumpAndSettle();
@@ -213,7 +204,7 @@ void main() {
   });
 
   testWidgets('tablet: two columns', (tester) async {
-    await openGlossary(tester, size: const Size(1200, 800));
+    await openGlossary(tester, size: tablet);
     final first = tester.getTopLeft(find.byType(GlossaryCard).first);
     final second = tester.getTopLeft(find.byType(GlossaryCard).last);
     expect(second.dy, first.dy);

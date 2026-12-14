@@ -1,11 +1,12 @@
-/// One recorded lecture.
+/// One recorded lecture. The recording itself stays on the device that
+/// imported it, see RecordingStorage.
 class Lecture {
   const Lecture({
     required this.id,
     required this.course,
     required this.title,
     required this.date,
-    this.audioPath,
+    this.jobId,
   });
 
   final String id;
@@ -13,6 +14,7 @@ class Lecture {
   final String title;
   final DateTime date;
 
-  /// The recording, stored on this device. Null for lectures without one.
-  final String? audioPath;
+  /// The transcription running on our processing service, if any. Saved so that
+  /// we can go on following it after the app was closed.
+  final String? jobId;
 }
