@@ -16,7 +16,21 @@ class HomeScreen extends ConsumerWidget {
     final selectedId = ref.watch(selectedLectureIdProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My lectures')),
+      appBar: AppBar(
+        title: const Text('My lectures'),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.translate),
+            tooltip: 'Glossary',
+            onSelected: (course) =>
+                context.go('/glossary/${Uri.encodeComponent(course)}'),
+            itemBuilder: (context) => [
+              for (final course in {for (final l in lectures) l.course})
+                PopupMenuItem(value: course, child: Text('$course glossary')),
+            ],
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {}, // TODO: import recording
         tooltip: 'Import recording',

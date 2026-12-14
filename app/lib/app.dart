@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'screens/glossary_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/lecture_screen.dart';
 
@@ -14,6 +15,11 @@ GoRouter createRouter() => GoRouter(
           path: 'lecture/:id',
           builder: (context, state) =>
               LectureScreen(lectureId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: 'glossary/:course',
+          builder: (context, state) =>
+              GlossaryScreen(course: state.pathParameters['course']!),
         ),
       ],
     ),
