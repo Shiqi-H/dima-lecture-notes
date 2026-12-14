@@ -1,6 +1,13 @@
 # backend
 
-Our Python processing service (FastAPI). Right now it only has `/health`.
+Our Python processing service (FastAPI). It transcribes recordings with
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper), running on this machine.
+
+| Endpoint | |
+|---|---|
+| `POST /jobs` | upload a recording (form field `file`), returns the job |
+| `GET /jobs/{id}` | status, progress (0-1) and, when done, the transcript |
+| `GET /health` | health check |
 
 ```bash
 cd backend
@@ -9,3 +16,9 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload   # http://localhost:8000/docs
 pytest
 ```
+
+The first transcription downloads the Whisper model (about 500 MB). If the download
+hangs, try again with `HF_HUB_DISABLE_XET=1`.
+
+Options, as environment variables: `WHISPER_MODEL` (default `small`) and
+`WHISPER_DEVICE` (default `cpu`; `mps` is faster on Apple Silicon but experimental).
