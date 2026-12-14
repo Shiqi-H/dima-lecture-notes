@@ -60,8 +60,19 @@ Without `FIREBASE_EMULATOR` the app uses the project in `lib/firebase_options.da
 placeholder until we run `flutterfire configure`.
 
 Importing a recording needs the backend running, see [`backend/README.md`](backend/README.md).
-The emulators find it on their own. On a real phone, start the backend with `--host 0.0.0.0` and run
-`flutter run --dart-define=API_URL=http://<address of the computer>:8000`.
+The emulators find it on their own.
+
+On a real phone, with the phone and the computer on the same network, start the backend with
+`--host 0.0.0.0` and run:
+
+```bash
+flutter run --release --dart-define=API_URL=http://<address of the computer>:8000
+```
+
+With an iPhone and a Mac the address can be `$(scutil --get LocalHostName).local`. The first time, choose
+your team in Xcode (`open ios/Runner.xcworkspace`, *Signing & Capabilities*). An app signed with a free
+Apple account stops opening after 7 days and has to be installed again. Networks that keep devices apart,
+like the ones of many universities, do not work: connect the computer to the hotspot of the phone.
 
 Tests:
 

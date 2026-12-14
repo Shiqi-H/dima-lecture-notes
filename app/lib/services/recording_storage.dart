@@ -14,37 +14,49 @@ class PickedRecording {
 
 /// The recordings on this device, one file per lecture.
 class RecordingStorage {
+  RecordingStorage({this._appFolder = getApplicationDocumentsDirectory});
+
+  // the path of the app folder can change when the app is updated, so it must
+  // not be saved anywhere
+  final Future<Directory> Function() _appFolder;
+
   /// Lets the user choose a recording. Null if they change their mind.
   Future<PickedRecording?> pick() async {
     // on iOS the "audio" type opens the music library instead of the files
     final isIos = defaultTargetPlatform == TargetPlatform.iOS;
     final file = await FilePicker.pickFile(
       type: isIos ? FileType.custom : FileType.audio,
-      allowedExtensions: isIos
-          ? ['m4a', 'mp3', 'wav', 'aac', 'ogg', 'flac']
-          : null,
+      allowedExtensions: isIos ? ['m4a', 'mp3', 'wav', 'aac', 'flac'] : null,
     );
     if (file == null) return null;
     return PickedRecording(fileName: file.name, read: file.readAsByteStream);
   }
 
-  // the path of the app folder can change when the app is updated, so it must
-  // not be saved anywhere
-  Future<File> _file(String lectureId) async {
-    final documents = await getApplicationDocumentsDirectory();
-    return File('${documents.path}/recordings/$lectureId');
+  Future<Directory> _folder() async =>
+      Directory('${(await _appFolder()).path}/recordings');
+
+  Future<File?> _find(String lectureId) async {
+    final folder = await _folder();
+    if (!await folder.exists()) return null;
+    await for (final file in folder.list()) {
+      final name = file.uri.pathSegments.last;
+      if (file is File && name.split('.').first == lectureId) return file;
+    }
+    return null;
   }
 
   /// Path of the recording, or null if it is not on this device.
-  Future<String?> find(String lectureId) async {
-    final file = await _file(lectureId);
-    return await file.exists() ? file.path : null;
-  }
+  Future<String?> find(String lectureId) async =>
+      (await _find(lectureId))?.path;
 
   /// Copies the recording into the app folder.
   Future<void> save(String lectureId, PickedRecording recording) async {
-    final file = await _file(lectureId);
-    await file.parent.create(recursive: true);
+    // the player of iOS recognizes the format from the extension
+    final extension = RegExp(r'\.[A-Za-z0-9]+$')
+        .stringMatch(recording.fileName);
+    final folder = await _folder();
+    await folder.create(recursive: true);
+    final file = File('${folder.path}/$lectureId${extension ?? ''}');
     try {
       // copied in chunks: a recording can be hundreds of MB
       await recording.read().cast<List<int>>().pipe(file.openWrite());
@@ -54,8 +66,6 @@ class RecordingStorage {
     }
   }
 
-  Future<void> delete(String lectureId) async {
-    final file = await _file(lectureId);
-    if (await file.exists()) await file.delete();
-  }
+  Future<void> delete(String lectureId) async =>
+      (await _find(lectureId))?.delete();
 }
