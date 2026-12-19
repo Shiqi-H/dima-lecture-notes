@@ -6,6 +6,8 @@ from functools import lru_cache
 
 from pydantic import BaseModel
 
+from .quality import Issue, find_issues
+
 MODEL = os.environ.get("WHISPER_MODEL", "small")
 DEVICE = os.environ.get("WHISPER_DEVICE", "cpu")
 
@@ -31,6 +33,8 @@ class Transcript(BaseModel):
     language: str
     duration: float
     sentences: list[Sentence]
+    # places where the transcription is probably wrong
+    issues: list[Issue] = []
 
 
 @lru_cache(maxsize=1)
@@ -54,10 +58,12 @@ def transcribe(path: str, on_progress: Callable[[float], None]) -> Transcript:
         # Whisper keeps the space before a word, we need it to join them again
         words += [Word(start=w.start, end=w.end, text=w.word) for w in segment.words]
         on_progress(min(segment.end / info.duration, 1.0))
+    sentences = split_sentences(words)
     return Transcript(
         language=info.language,
         duration=info.duration,
-        sentences=split_sentences(words),
+        sentences=sentences,
+        issues=find_issues(sentences),
     )
 
 
