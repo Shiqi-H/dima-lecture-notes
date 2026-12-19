@@ -4,6 +4,7 @@ import '../models/lecture.dart';
 import '../models/transcript.dart';
 import '../models/transcription_job.dart';
 import '../services/processing_api.dart';
+import 'glossary_providers.dart';
 import 'lecture_providers.dart';
 import 'user_providers.dart';
 
@@ -61,13 +62,15 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
   /// Null if it was deleted.
   Lecture? get _lecture => ref.read(lectureByIdProvider(lectureId));
 
-  Future<void> start() async {
+  /// [course] is needed right after an import, when the new lecture may not be
+  /// loaded yet. It chooses the glossary sent with the recording.
+  Future<void> start({String? course}) async {
     if (state is TranscriptionRunning) return;
     state = const TranscriptionRunning(null);
-    await _run();
+    await _run(course: course);
   }
 
-  Future<void> _run() async {
+  Future<void> _run({String? course}) async {
     if (!ref.mounted) return;
     final api = ref.read(processingApiProvider);
     // the user could sign out in the meantime
@@ -76,7 +79,16 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
       var jobId = _lecture?.jobId;
       if (jobId == null) {
         final storage = ref.read(recordingStorageProvider);
-        jobId = await api.createJob((await storage.find(lectureId))!);
+        course ??= _lecture?.course;
+        final terms = [
+          if (course != null)
+            for (final t in ref.read(courseGlossaryProvider(course)))
+              t.original.term,
+        ];
+        jobId = await api.createJob(
+          (await storage.find(lectureId))!,
+          terms: terms,
+        );
         if (!ref.mounted) return;
         repository?.saveJobId(lectureId, jobId).ignore();
       }

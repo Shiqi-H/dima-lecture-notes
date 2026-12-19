@@ -41,7 +41,7 @@ def wait_for(job_id):
 def test_upload_and_get_transcript(use_transcriber):
     seen = {}
 
-    def fake(path, on_progress):
+    def fake(path, on_progress, terms):
         seen["path"] = path
         with open(path, "rb") as f:
             seen["content"] = f.read()
@@ -65,7 +65,7 @@ def test_upload_and_get_transcript(use_transcriber):
 def test_recording_is_deleted_afterwards(use_transcriber):
     paths = []
 
-    def fake(path, on_progress):
+    def fake(path, on_progress, terms):
         paths.append(path)
         raise ValueError("not an audio file")
 
@@ -80,9 +80,27 @@ def test_recording_is_deleted_afterwards(use_transcriber):
 
 
 def test_unknown_job(use_transcriber):
-    use_transcriber(lambda path, on_progress: None)
+    use_transcriber(lambda path, on_progress, terms: None)
     assert client.get("/jobs/nope").status_code == 404
 
 
 def test_file_is_required():
     assert client.post("/jobs").status_code == 422
+
+
+def test_glossary_terms_reach_the_transcriber(use_transcriber):
+    seen = []
+
+    def fake(path, on_progress, terms):
+        seen.append(terms)
+        return Transcript(language="en", duration=0, sentences=[])
+
+    use_transcriber(fake)
+    r = client.post(
+        "/jobs",
+        files={"file": ("lecture.m4a", b"audio", "audio/mp4")},
+        data={"terms": "Riverpod\nsetState"},
+    )
+    wait_for(r.json()["id"])
+    wait_for(upload())  # without terms
+    assert seen == [["Riverpod", "setState"], []]
