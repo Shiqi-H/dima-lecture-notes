@@ -8,11 +8,13 @@ class LectureTile extends StatelessWidget {
     required this.lecture,
     this.selected = false,
     this.onTap,
+    this.onDelete,
   });
 
   final Lecture lecture;
   final bool selected;
   final VoidCallback? onTap;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +23,11 @@ class LectureTile extends StatelessWidget {
       leading: const Icon(Icons.mic_none),
       title: Text(lecture.title),
       subtitle: Text('${lecture.course} · ${d.day}/${d.month}/${d.year}'),
+      trailing: IconButton(
+        onPressed: onDelete,
+        tooltip: 'Delete',
+        icon: const Icon(Icons.delete_outline),
+      ),
       selected: selected,
       onTap: onTap,
     );

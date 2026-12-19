@@ -1,13 +1,28 @@
 """Processing service for the app.
 
-Plan: receive a recording, run speech-to-text (with word timestamps),
-build the glossary, align slides, generate review questions.
-For now there is only a health check.
+Receives a recording and runs speech-to-text with word timestamps.
+Still to come: build the glossary, align slides, generate review questions.
 """
 
-from fastapi import FastAPI
+import shutil
+from functools import lru_cache
+from tempfile import NamedTemporaryFile
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, HTTPException, UploadFile
+
+from .jobs import Job, JobStore
+from .transcriber import transcribe
 
 app = FastAPI(title="Lecture processing service")
+
+
+@lru_cache(maxsize=1)
+def get_jobs() -> JobStore:
+    return JobStore(transcribe)
+
+
+Jobs = Annotated[JobStore, Depends(get_jobs)]
 
 
 @app.get("/health")
@@ -15,5 +30,18 @@ def health():
     return {"status": "ok"}
 
 
-# TODO: POST /jobs  (upload recording, returns job id)
-# TODO: GET /jobs/{job_id}  (status + transcript when done)
+@app.post("/jobs", status_code=202)
+def create_job(file: UploadFile, jobs: Jobs) -> Job:
+    """Uploads a recording and starts transcribing it."""
+    with NamedTemporaryFile(delete=False) as copy:
+        shutil.copyfileobj(file.file, copy)
+    return jobs.submit(copy.name)
+
+
+@app.get("/jobs/{job_id}")
+def get_job(job_id: str, jobs: Jobs) -> Job:
+    """Status of a job, with the transcript once it is done."""
+    job = jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, "Job not found")
+    return job
