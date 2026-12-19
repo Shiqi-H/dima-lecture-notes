@@ -1,7 +1,7 @@
 """Speech-to-text with Whisper, running on this machine."""
 
 import os
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from functools import lru_cache
 
 from pydantic import BaseModel
@@ -14,6 +14,8 @@ DEVICE = os.environ.get("WHISPER_DEVICE", "cpu")
 SENTENCE_END = (".", "?", "!", "…", "。", "？", "！")
 # cut very long sentences, so that tapping one still jumps to a precise point
 MAX_WORDS = 40
+# more would not fit in the 223 tokens of the hint anyway
+MAX_TERMS = 100
 
 
 class Word(BaseModel):
@@ -48,10 +50,25 @@ def _load_model():
         return WhisperModel(MODEL, device=DEVICE)
 
 
-def transcribe(path: str, on_progress: Callable[[float], None]) -> Transcript:
-    """Transcribes a recording, calling on_progress with values from 0 to 1."""
+def hotwords(terms: Sequence[str]) -> str | None:
+    """Glossary terms as a hint for Whisper, most important first.
+
+    faster-whisper keeps only the first 223 tokens of the hint and sends it with
+    every 30 s window. initial_prompt instead is pushed out by the text already
+    transcribed after the first windows.
+    """
+    unique = list(dict.fromkeys(t.strip() for t in terms if t.strip()))
+    return ", ".join(unique[:MAX_TERMS]) or None
+
+
+def transcribe(
+    path: str, on_progress: Callable[[float], None], terms: Sequence[str] = ()
+) -> Transcript:
+    """Transcribes a recording, calling on_progress with values from 0 to 1.
+
+    terms are the course glossary, so that Whisper spells them right."""
     segments, info = _load_model().transcribe(
-        path, word_timestamps=True, vad_filter=True
+        path, word_timestamps=True, vad_filter=True, hotwords=hotwords(terms)
     )
     words = []
     for segment in segments:  # lazy: this loop does the actual work

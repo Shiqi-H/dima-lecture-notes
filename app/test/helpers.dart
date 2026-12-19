@@ -124,12 +124,19 @@ class FakeApi extends ProcessingApi {
   List<TranscriptionJob?> replies;
   int uploads = 0;
 
+  /// The glossary terms sent with the last upload.
+  List<String> terms = const [];
+
   /// True if the server was restarted and lost its jobs.
   bool forgotten = false;
 
   @override
-  Future<String> createJob(String audioPath) async {
+  Future<String> createJob(
+    String audioPath, {
+    List<String> terms = const [],
+  }) async {
     uploads++;
+    this.terms = terms;
     return 'job';
   }
 

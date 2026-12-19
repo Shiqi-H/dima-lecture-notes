@@ -1,4 +1,4 @@
-from app.transcriber import MAX_WORDS, Word, split_sentences
+from app.transcriber import MAX_TERMS, MAX_WORDS, Word, hotwords, split_sentences
 
 
 def words(*texts):
@@ -32,3 +32,17 @@ def test_cuts_very_long_sentences():
 
 def test_silence():
     assert split_sentences([]) == []
+
+
+def test_hotwords_keep_order_and_drop_duplicates():
+    assert hotwords(["Riverpod", " setState ", "", "Riverpod"]) == "Riverpod, setState"
+
+
+def test_no_hotwords_without_terms():
+    assert hotwords([]) is None
+    assert hotwords(["  "]) is None
+
+
+def test_hotwords_are_limited():
+    terms = [f"term{i}" for i in range(MAX_TERMS + 5)]
+    assert hotwords(terms).split(", ") == terms[:MAX_TERMS]
