@@ -9,7 +9,7 @@ from functools import lru_cache
 from tempfile import NamedTemporaryFile
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile
 
 from .jobs import Job, JobStore
 from .transcriber import transcribe
@@ -31,11 +31,15 @@ def health():
 
 
 @app.post("/jobs", status_code=202)
-def create_job(file: UploadFile, jobs: Jobs) -> Job:
-    """Uploads a recording and starts transcribing it."""
+def create_job(
+    file: UploadFile, jobs: Jobs, terms: Annotated[str, Form()] = ""
+) -> Job:
+    """Uploads a recording and starts transcribing it.
+
+    terms: glossary terms of the course, one per line, most important first."""
     with NamedTemporaryFile(delete=False) as copy:
         shutil.copyfileobj(file.file, copy)
-    return jobs.submit(copy.name)
+    return jobs.submit(copy.name, terms.splitlines())
 
 
 @app.get("/jobs/{job_id}")

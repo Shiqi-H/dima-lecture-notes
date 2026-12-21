@@ -2,7 +2,7 @@
 
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from enum import StrEnum
 from uuid import uuid4
@@ -13,7 +13,7 @@ from .transcriber import Transcript
 
 logger = logging.getLogger(__name__)
 
-Transcriber = Callable[[str, Callable[[float], None]], Transcript]
+Transcriber = Callable[[str, Callable[[float], None], Sequence[str]], Transcript]
 
 
 class Status(StrEnum):
@@ -42,20 +42,20 @@ class JobStore:
     def get(self, job_id: str) -> Job | None:
         return self._jobs.get(job_id)
 
-    def submit(self, path: str) -> Job:
+    def submit(self, path: str, terms: Sequence[str] = ()) -> Job:
         """Queues the recording at path. The file is deleted afterwards."""
         job = Job(id=uuid4().hex)
         self._jobs[job.id] = job
-        self._executor.submit(self._run, job, path)
+        self._executor.submit(self._run, job, path, terms)
         return job
 
-    def _run(self, job: Job, path: str) -> None:
+    def _run(self, job: Job, path: str, terms: Sequence[str]) -> None:
         def on_progress(value: float) -> None:
             job.progress = value
 
         job.status = Status.PROCESSING
         try:
-            job.transcript = self._transcribe(path, on_progress)
+            job.transcript = self._transcribe(path, on_progress, terms)
             job.progress = 1
             job.status = Status.DONE
         except Exception:

@@ -64,6 +64,14 @@ void main() {
     expect(find.byTooltip('Play'), findsOneWidget);
   });
 
+  testWidgets('sends the course glossary with the recording', (tester) async {
+    final api = FakeApi([doneJob]);
+    await startApp(tester, api);
+    await import(tester);
+    await tester.pumpAndSettle();
+    expect(api.terms, containsAll(['Riverpod', 'Widget']));
+  });
+
   testWidgets('leaving the page closes the player', (tester) async {
     await startApp(tester, FakeApi([doneJob]));
     await import(tester);

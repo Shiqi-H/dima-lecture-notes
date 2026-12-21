@@ -34,6 +34,21 @@ void main() {
     expect(sent.url.toString(), 'http://test/jobs');
     expect(sent.body, contains('name="file"'));
     expect(sent.body, contains('audio data'));
+    expect(sent.body, isNot(contains('name="terms"')));
+  });
+
+  test('createJob sends the glossary terms, one per line', () async {
+    final folder = await Directory.systemTemp.createTemp();
+    addTearDown(() => folder.delete(recursive: true));
+    final file = File('${folder.path}/lecture.m4a')..writeAsStringSync('a');
+
+    late http.Request sent;
+    await api((request) async {
+      sent = request;
+      return json({'id': 'abc', 'status': 'queued', 'progress': 0}, 202);
+    }).createJob(file.path, terms: ['Riverpod', 'setState']);
+
+    expect(sent.body, contains('name="terms"\r\n\r\nRiverpod\nsetState'));
   });
 
   test('getJob reads the transcript', () async {

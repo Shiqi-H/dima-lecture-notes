@@ -66,7 +66,9 @@ class LectureActions {
         Lecture(id: id, course: course, title: title, date: DateTime.now()),
       ),
     );
-    unawaited(_ref.read(transcriptionProvider(id).notifier).start());
+    unawaited(
+      _ref.read(transcriptionProvider(id).notifier).start(course: course),
+    );
     return id;
   }
 

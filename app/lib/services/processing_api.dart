@@ -29,9 +29,16 @@ class ProcessingApi {
   }
 
   /// Uploads a recording and starts transcribing it. Returns the job id.
-  Future<String> createJob(String audioPath) async {
+  ///
+  /// [terms] are the glossary of the course, most important first: Whisper
+  /// uses them as a hint to spell them right.
+  Future<String> createJob(
+    String audioPath, {
+    List<String> terms = const [],
+  }) async {
     final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/jobs'))
       ..files.add(await http.MultipartFile.fromPath('file', audioPath));
+    if (terms.isNotEmpty) request.fields['terms'] = terms.join('\n');
     final response = await http.Response.fromStream(
       await _client.send(request),
     );
