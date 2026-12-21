@@ -12,8 +12,11 @@ class TranscriptView extends ConsumerWidget {
     super.key,
     required this.transcript,
     required this.audioPath,
+    this.onEdit,
+    this.onTerm,
   });
 
+  final ValueChanged<int>? onEdit, onTerm;
   final Transcript transcript;
   final String? audioPath;
 
@@ -41,6 +44,19 @@ class TranscriptView extends ConsumerWidget {
         return ListTile(
           leading: Text(formatDuration(sentence.start)),
           title: Text(sentence.text),
+          trailing: onEdit == null
+              ? null
+              : PopupMenuButton<String>(
+                  tooltip: 'Sentence actions',
+                  onSelected: (v) => v == 'edit' ? onEdit!(i) : onTerm?.call(i),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text('Correct sentence'),
+                    ),
+                    PopupMenuItem(value: 'term', child: Text('Add term')),
+                  ],
+                ),
           selected: i == current,
           selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
           selectedColor: Theme.of(context).colorScheme.onPrimaryContainer,

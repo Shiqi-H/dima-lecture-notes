@@ -37,6 +37,34 @@ GoRouter createRouter(ValueNotifier<String?> userId) => GoRouter(
   ],
 );
 
+ThemeData lectureTheme(Brightness brightness) {
+  final colors = ColorScheme.fromSeed(
+    seedColor: const Color(0xff00685c),
+    brightness: brightness,
+  );
+  return ThemeData(
+    colorScheme: colors,
+    scaffoldBackgroundColor: brightness == Brightness.light
+        ? const Color(0xfff6f7f2)
+        : const Color(0xff101b19),
+    appBarTheme: AppBarTheme(
+      backgroundColor: colors.primaryContainer,
+      foregroundColor: colors.onPrimaryContainer,
+    ),
+    inputDecorationTheme: const InputDecorationTheme(
+      border: OutlineInputBorder(),
+    ),
+    listTileTheme: ListTileThemeData(
+      selectedTileColor: colors.secondaryContainer,
+      iconColor: colors.primary,
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: colors.primary,
+      foregroundColor: colors.onPrimary,
+    ),
+  );
+}
+
 class LectureNotesApp extends ConsumerStatefulWidget {
   const LectureNotesApp({super.key});
 
@@ -66,11 +94,9 @@ class _LectureNotesAppState extends ConsumerState<LectureNotesApp> {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'Lecture Notes',
-      theme: ThemeData(colorSchemeSeed: Colors.indigo),
-      darkTheme: ThemeData(
-        colorSchemeSeed: Colors.indigo,
-        brightness: Brightness.dark,
-      ),
+      debugShowCheckedModeBanner: false,
+      theme: lectureTheme(Brightness.light),
+      darkTheme: lectureTheme(Brightness.dark),
       routerConfig: _router,
     );
   }

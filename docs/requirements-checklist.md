@@ -1,3 +1,5 @@
+> Historical planning snapshot. See [current evidence and remaining checks](README.md) for the iOS build.
+
 # Project requirements checklist
 
 What Baresi and Simone asked for in lectures and labs, and where we are.

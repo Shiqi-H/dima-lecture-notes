@@ -1,3 +1,6 @@
+import '../services/slides.dart';
+import '../services/reminders.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -78,6 +81,8 @@ class LectureActions {
     }
     unawaited(_ref.read(userRepositoryProvider)!.deleteLecture(id));
     await _ref.read(recordingStorageProvider).delete(id);
+    await Slides.delete(id).catchError((Object _) {});
+    await Reminders.cancel(id).catchError((Object _) {});
   }
 }
 

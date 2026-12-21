@@ -1,3 +1,5 @@
+import '../models/language.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,8 +12,15 @@ import '../widgets/import_dialog.dart';
 import '../widgets/lecture_tile.dart';
 import 'lecture_screen.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+
   const HomeScreen({super.key});
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  String? filter;
 
   /// Tablets show the lecture in the right pane, phones on its own page.
   void _open(BuildContext context, WidgetRef ref, String lectureId) {
@@ -41,7 +50,10 @@ class HomeScreen extends ConsumerWidget {
       final id = await ref
           .read(lectureActionsProvider)
           .import(recording, title: details.title, course: details.course);
-      if (context.mounted) _open(context, ref, id);
+      if (context.mounted) {
+        setState(() => filter = null);
+        _open(context, ref, id);
+      }
     } on Exception {
       messenger.showSnackBar(
         const SnackBar(content: Text('Could not import this recording')),
@@ -79,14 +91,34 @@ class HomeScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final lectures = ref.watch(lecturesProvider);
     final courses = ref.watch(coursesProvider);
     final selectedId = ref.watch(selectedLectureIdProvider);
 
+    final active = courses.contains(filter) ? filter : null;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My lectures'),
+        title: Text(
+          active ?? 'My lectures',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        leading: courses.isEmpty
+            ? null
+            : PopupMenuButton<String>(
+                tooltip: 'Courses',
+                icon: const Icon(Icons.menu_book_outlined),
+                onSelected: (v) {
+                  setState(() => filter = v);
+                  ref.read(selectedLectureIdProvider.notifier).select(null);
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(value: '', child: Text('All courses')),
+                  for (final c in courses)
+                    PopupMenuItem(value: c, child: Text(c)),
+                ],
+              ),
         actions: [
           if (courses.isNotEmpty)
             PopupMenuButton<String>(
@@ -99,6 +131,28 @@ class HomeScreen extends ConsumerWidget {
                   PopupMenuItem(value: course, child: Text('$course glossary')),
               ],
             ),
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (ctx) => SimpleDialog(
+                title: const Text('Translation language'),
+                children: [
+                  for (final l in Language.values)
+                    SimpleDialogOption(
+                      onPressed: () {
+                        ref
+                            .read(userRepositoryProvider)
+                            ?.saveTranslationLanguage(l);
+                        Navigator.pop(ctx);
+                      },
+                      child: Text(l.label),
+                    ),
+                ],
+              ),
+            ),
+          ),
           IconButton(
             onPressed: () => ref.read(authServiceProvider).signOut(),
             tooltip: 'Sign out',
@@ -130,13 +184,14 @@ class HomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 88),
               children: [
                 for (final l in value)
-                  LectureTile(
-                    key: ValueKey(l.id),
-                    lecture: l,
-                    selected: isTablet && l.id == selectedId,
-                    onTap: () => _open(context, ref, l.id),
-                    onDelete: () => _delete(context, ref, l),
-                  ),
+                  if (active == null || l.course == active)
+                    LectureTile(
+                      key: ValueKey(l.id),
+                      lecture: l,
+                      selected: isTablet && l.id == selectedId,
+                      onTap: () => _open(context, ref, l.id),
+                      onDelete: () => _delete(context, ref, l),
+                    ),
               ],
             ),
             AsyncError() => const Center(

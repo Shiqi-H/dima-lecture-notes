@@ -55,3 +55,5 @@ Every handout has the same parts:
 The alignment result is a list of `(page, startSec)`, the same as `slides/{page}`
 in the Firestore model. Sections and the "not covered" list are computed from it
 in the app, so we don't store them twice.
+
+Implementation note: the current study document stores an ordered pages array. Each anchor keeps a sentence index, and the app derives its start time from the transcript. A null index means there was insufficient evidence.

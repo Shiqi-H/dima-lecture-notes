@@ -49,3 +49,7 @@ def test_threshold():
 
 def test_empty_glossary():
     assert find_suspects(["anything"], []) == []
+
+
+def test_correct_phrase_does_not_absorb_previous_word():
+    assert not find_suspects("in React Native".split(), ["React Native"])

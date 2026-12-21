@@ -1,0 +1,1 @@
+The audio recording stays on the device so that playback works offline. A transcript contains sentences and timestamps. The database stores lecture titles and course names. For the exam, explain why the audio file stays local. A second device can read the transcript. A background worker processes the recording while the interface remains responsive.

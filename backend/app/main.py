@@ -1,7 +1,7 @@
 """Processing service for the app.
 
 Receives a recording and runs speech-to-text with word timestamps.
-Still to come: build the glossary, align slides, generate review questions.
+Aligns PDF slides and optionally generates bilingual study material.
 """
 
 import shutil
@@ -11,10 +11,14 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile
 
+from .study import router
 from .jobs import Job, JobStore
 from .transcriber import transcribe
 
 app = FastAPI(title="Lecture processing service")
+
+
+app.include_router(router)
 
 
 @lru_cache(maxsize=1)

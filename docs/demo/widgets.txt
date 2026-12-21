@@ -1,0 +1,1 @@
+A Flutter widget describes part of the user interface. State changes when a user taps a button. It is important to test the layout on both a phone and a tablet. A breakpoint determines when a second pane appears. A tablet can display the lecture list next to the transcript. A phone opens the transcript on a separate screen.

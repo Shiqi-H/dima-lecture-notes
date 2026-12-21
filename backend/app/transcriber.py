@@ -6,6 +6,7 @@ from functools import lru_cache
 
 from pydantic import BaseModel
 
+from .suspicious import find_suspects
 from .quality import Issue, find_issues
 
 MODEL = os.environ.get("WHISPER_MODEL", "small")
@@ -29,6 +30,7 @@ class Sentence(BaseModel):
     end: float
     text: str
     words: list[Word]
+    checks: list[str] = []
 
 
 class Transcript(BaseModel):
@@ -76,11 +78,21 @@ def transcribe(
         words += [Word(start=w.start, end=w.end, text=w.word) for w in segment.words]
         on_progress(min(segment.end / info.duration, 1.0))
     sentences = split_sentences(words)
+    issues = find_issues(sentences)
+    for sentence in sentences:
+        sentence.checks = [issue.kind.replace("_", " ") for issue in issues
+                           if issue.start <= sentence.start < issue.end]
+        if terms:
+            words = [w.strip(".,?!:;") for w in sentence.text.split()]
+            sentence.checks.extend(
+                f"{s.text} → {s.suggestion}?" for s in
+                find_suspects(words, [t[:80] for t in terms[:MAX_TERMS]], threshold=.8)
+            )
     return Transcript(
         language=info.language,
         duration=info.duration,
         sentences=sentences,
-        issues=find_issues(sentences),
+        issues=issues,
     )
 
 

@@ -4,3 +4,6 @@ python-multipart>=0.0.20
 faster-whisper>=1.2
 # faster-whisper 1.2 does not work with av 19
 av<19
+
+pypdf>=6.0
+rapidfuzz>=3.0

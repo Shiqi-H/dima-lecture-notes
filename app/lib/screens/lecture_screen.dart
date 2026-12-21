@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../providers/lecture_providers.dart';
 import '../providers/transcription_providers.dart';
 import '../widgets/player_bar.dart';
-import '../widgets/transcript_view.dart';
+import '../widgets/study_view.dart';
 
 /// Full-screen page used on phones.
 class LectureScreen extends ConsumerWidget {
@@ -75,10 +75,15 @@ class _Transcription extends ConsumerWidget {
         : ref.read(transcriptionProvider(lectureId).notifier).start;
 
     if (saved.value case final transcript?) {
-      return TranscriptView(transcript: transcript, audioPath: audioPath);
+      return StudyView(
+        id: lectureId,
+        transcript: transcript,
+        audioPath: audioPath,
+      );
     }
     return switch (state) {
-      TranscriptionDone(:final transcript) => TranscriptView(
+      TranscriptionDone(:final transcript) => StudyView(
+        id: lectureId,
         transcript: transcript,
         audioPath: audioPath,
       ),

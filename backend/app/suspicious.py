@@ -14,14 +14,8 @@ class Suspect:
 
 def similarity(a: str, b: str) -> float:
     """1 - normalized Levenshtein distance, case-insensitive."""
-    a, b = a.lower(), b.lower()
-    prev = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        cur = [i]
-        for j, cb in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
-        prev = cur
-    return 1 - prev[-1] / max(len(a), len(b), 1)
+    from rapidfuzz.distance import Levenshtein
+    return Levenshtein.normalized_similarity(a.lower(), b.lower())
 
 
 def find_suspects(
@@ -37,7 +31,13 @@ def find_suspects(
     the best score wins, shorter on ties. Runs with a correct term are skipped.
     """
     keys = {t.replace(" ", "").lower(): t for t in terms}
-    used = {i for i, w in enumerate(words) if w.lower() in keys}
+    # Reserve exact phrases before scoring overlapping windows.
+    phrases = {tuple(t.lower().split()) for t in terms}
+    used = set()
+    for i in range(len(words)):
+        for length in range(1, min(max_words, len(words)-i)+1):
+            if tuple(w.lower() for w in words[i:i+length]) in phrases:
+                used.update(range(i, i+length))
     candidates = []
     for length in range(1, max_words + 1):
         for i in range(len(words) - length + 1):
@@ -47,7 +47,7 @@ def find_suspects(
                 continue
             best = max(keys, key=lambda k: similarity(joined, k), default=None)
             score = similarity(joined, best) if best else 0
-            if score >= threshold:
+            if score >= threshold and text.lower() != keys[best].lower():
                 candidates.append(Suspect(i, length, text, keys[best], round(score, 2)))
     found = []
     for s in sorted(candidates, key=lambda s: (-s.score, s.length)):

@@ -88,4 +88,18 @@ void main() {
       throwsA(isA<HttpException>()),
     );
   });
+
+  test('malformed jobs fail before a broken player can open', () async {
+    for (final job in [
+      {'id': 'a', 'status': 'done', 'progress': 1},
+      {'id': 'a', 'status': 'queued', 'progress': -1},
+      {'id': 'a', 'status': 'unknown', 'progress': 0},
+      {'id': 42},
+    ]) {
+      await expectLater(
+        api((_) async => json(job, 200)).getJob('a'),
+        throwsFormatException,
+      );
+    }
+  });
 }

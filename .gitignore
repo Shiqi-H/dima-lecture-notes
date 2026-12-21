@@ -15,3 +15,15 @@ __pycache__/
 # secrets / local config, never commit these
 .env
 *.local
+
+.coverage*
+coverage/
+.work/
+app/android/.kotlin/
+
+# Local course references
+/*.pdf
+/Lab Material-20261221/
+docs/demo/*.aiff
+docs/demo/*.wav
+/Lecture-Notes-iOS.zip

@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models/study.dart';
+import '../models/glossary_term.dart';
 import '../models/language.dart';
 import '../models/lecture.dart';
 import '../models/transcript.dart';
@@ -58,7 +62,8 @@ class UserRepository {
   Future<void> deleteLecture(String id) {
     final batch = _db.batch()
       ..delete(_lectures.doc(id))
-      ..delete(_transcripts.doc(id));
+      ..delete(_transcripts.doc(id))
+      ..delete(_user.collection('study').doc(id));
     return batch.commit();
   }
 
@@ -87,4 +92,56 @@ class UserRepository {
   Future<void> saveTranslationLanguage(Language language) => _user.set({
     'translationLanguage': language.code,
   }, SetOptions(merge: true));
+
+  Stream<Data> watchStudy(String id) =>
+      _user.collection('study').doc(id).snapshots().map((d) => d.data() ?? {});
+
+  Future<void> saveStudy(String id, Data patch) =>
+      _user.collection('study').doc(id).set(patch, SetOptions(merge: true));
+
+  Stream<List<GlossaryTerm>> watchTerms() => _user
+      .collection('terms')
+      .snapshots()
+      .map(
+        (snapshot) => [
+          for (final doc in snapshot.docs)
+            GlossaryTerm(
+              id: doc.id,
+              course: doc['course'],
+              original: TermText(doc['term'], doc['definition']),
+              lectureLanguage: Language.fromCode(doc['source']),
+              translations: {
+                for (final lang in Language.values)
+                  if (doc.data()[lang.code] case {
+                    'term': String name,
+                    'definition': String meaning,
+                  })
+                    lang: TermText(name, meaning),
+              },
+            ),
+        ],
+      );
+
+  Future<void> saveTerm(
+    String course,
+    TermText original,
+    Language source,
+    Language target,
+    TermText translation,
+  ) {
+    final id = base64Url.encode(
+      utf8.encode(jsonEncode([course, original.term.toLowerCase()])),
+    );
+    return _user.collection('terms').doc(id).set({
+      'course': course,
+      'term': original.term,
+      'definition': original.definition,
+      'source': source.code,
+      if (target != source && translation.term.isNotEmpty)
+        target.code: {
+          'term': translation.term,
+          'definition': translation.definition,
+        },
+    }, SetOptions(merge: true));
+  }
 }

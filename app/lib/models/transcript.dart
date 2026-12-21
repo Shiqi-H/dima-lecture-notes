@@ -1,21 +1,29 @@
 /// One sentence of a lecture, with its position in the recording.
 class Sentence {
-  const Sentence({required this.start, required this.end, required this.text});
+  const Sentence({
+    required this.start,
+    required this.end,
+    required this.text,
+    this.checks = const [],
+  });
 
   Sentence.fromJson(Map<String, dynamic> json)
     : start = _seconds(json['start']),
       end = _seconds(json['end']),
+      checks = (json['checks'] as List? ?? []).whereType<String>().toList(),
       text = json['text'] as String;
 
   Map<String, dynamic> toJson() => {
     'start': start.inMilliseconds / 1000,
     'end': end.inMilliseconds / 1000,
     'text': text,
+    if (checks.isNotEmpty) 'checks': checks,
   };
 
   final Duration start;
   final Duration end;
   final String text;
+  final List<String> checks;
 
   static Duration _seconds(Object? value) =>
       Duration(milliseconds: ((value! as num) * 1000).round());

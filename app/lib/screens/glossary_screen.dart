@@ -1,3 +1,5 @@
+import '../widgets/term_editor.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,7 +34,16 @@ class _GlossaryScreenState extends ConsumerState<GlossaryScreen> {
     final language = ref.watch(translationLanguageProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.course} glossary')),
+      appBar: AppBar(
+        title: Text('${widget.course} glossary'),
+        actions: [
+          IconButton(
+            onPressed: () => editTerm(context, ref, widget.course),
+            tooltip: 'Add term',
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: allTerms.isEmpty
             ? const Center(child: Text('No terms yet'))
@@ -71,10 +82,18 @@ class _GlossaryScreenState extends ConsumerState<GlossaryScreen> {
                             : _TermList(
                                 cards: [
                                   for (final t in terms)
-                                    GlossaryCard(
-                                      key: ValueKey(t.id),
-                                      term: t,
-                                      language: language,
+                                    InkWell(
+                                      onTap: () => editTerm(
+                                        context,
+                                        ref,
+                                        widget.course,
+                                        term: t,
+                                      ),
+                                      child: GlossaryCard(
+                                        key: ValueKey(t.id),
+                                        term: t,
+                                        language: language,
+                                      ),
                                     ),
                                 ],
                               ),
@@ -102,16 +121,19 @@ class _LanguagePicker extends ConsumerWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             const Text('Translate to'),
-            SegmentedButton<Language>(
-              showSelectedIcon: false,
-              segments: [
-                for (final l in Language.values)
-                  ButtonSegment(value: l, label: Text(l.label)),
-              ],
-              selected: {ref.watch(translationLanguageProvider)},
-              onSelectionChanged: (selection) => ref
-                  .read(userRepositoryProvider)
-                  ?.saveTranslationLanguage(selection.single),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SegmentedButton<Language>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final l in Language.values)
+                    ButtonSegment(value: l, label: Text(l.label)),
+                ],
+                selected: {ref.watch(translationLanguageProvider)},
+                onSelectionChanged: (selection) => ref
+                    .read(userRepositoryProvider)
+                    ?.saveTranslationLanguage(selection.single),
+              ),
             ),
           ],
         ),

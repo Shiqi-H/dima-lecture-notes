@@ -13,9 +13,11 @@ who needs to read it. "Now" is what the code does today, "Planned" is not built 
 | Translation language | Firestore `users/{uid}` | A user choice, the same on all their devices | Now |
 | Transcription jobs | Backend memory | Simple, but lost when the backend restarts (the app then uploads again) | Now |
 | Transcription jobs | Firestore, written by the backend | The app listens instead of polling every second, and jobs survive a restart | Planned |
-| Glossary | Hard-coded example terms | Placeholder | Now |
-| Glossary | Firestore `users/{uid}/courses/{courseId}/terms` | Per course, generated from transcripts and corrected by the user | Planned |
-| Playback position, review progress | Firestore | Start a lecture on the phone, go on from the same sentence on the tablet | Planned |
+| Slide PDF | Device documents folder | Fast local preview. The server extracts text during alignment | Now |
+| Glossary | Firestore `users/{uid}/terms` | Course and normalized term identify an entry. User edits override DIMA starter terms | Now |
+| Slide anchors, review progress, exam date and generated questions | Firestore `users/{uid}/study/{lectureId}` | Shared independently from audio and PDF files | Now |
+| One-time review reminders | OS notification scheduler | Permission is requested on demand | Now |
+| Playback position | Firestore | Start a lecture on the phone, go on from the same sentence on the tablet | Planned |
 | Device-only settings (reminder time, upload on Wi-Fi only) | `shared_preferences` | Small and about this device only, no reason to sync | Planned |
 
 ## Why not everything in the cloud
@@ -41,7 +43,7 @@ against the Firestore emulator: another user and a signed-out client get 403.
 ## Limits to keep in mind
 
 - A Firestore document can be at most 1 MiB. A transcript stores sentences only
-  (start, end, text). Our estimate for a 90-minute lecture is about 100-150 KB. Word-level
+  (start, end, text and optional checks). Our estimate for a 90-minute lecture is about 100-150 KB. Word-level
   timestamps would make it much bigger: if we need them, they will go in
   separate documents.
 - The backend has no authentication yet: anyone on the same network could send it
