@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/glossary_term.dart';
 import '../models/language.dart';
+import '../models/term_index.dart';
 import 'user_providers.dart';
 
 final savedTermsProvider = StreamProvider<List<GlossaryTerm>>(
@@ -268,16 +269,10 @@ final courseGlossaryProvider = Provider.family<List<GlossaryTerm>, String>((
   ref,
   course,
 ) {
-  String sortKey(GlossaryTerm t) => t.original.term.toLowerCase();
-  final terms = {
-    for (final t in [
-      ...ref.watch(glossaryTermsProvider),
-      ...?ref.watch(savedTermsProvider).value,
-    ])
-      if (t.course == course) t.original.term.toLowerCase(): t,
-  }.values;
-  return terms.where((t) => t.course == course).toList()
-    ..sort((a, b) => sortKey(a).compareTo(sortKey(b)));
+  return mergeTerms(course, [
+    ...ref.watch(glossaryTermsProvider),
+    ...?ref.watch(savedTermsProvider).value,
+  ]);
 });
 
 final _savedTranslationLanguageProvider = StreamProvider<Language?>(

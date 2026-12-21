@@ -26,4 +26,4 @@ The assessment criteria are in the course introduction, pages 6–9. The team mu
 
 ## Acceptance still requiring hardware or services
 
-Run the iOS simulator build on macOS with Xcode, verify iOS Files import, native playback, PDF pinch zoom, VoiceOver, local network consent, reminder delivery, rotation and split view. Verify a signed build before a physical-device demo. Record any defects and rerun after changes. The model endpoint was tested with fixtures. Validate real model quality before demonstrating it. No cloud deployment is required for the local demo.
+See the [iOS test record](ios-testing.md) for completed checks. Verify manual iOS Files import, PDF pinch zoom, VoiceOver, local network consent, reminder delivery, rotation and split view. Verify a signed build before a physical-device demo. Record any defects and rerun after changes. The model endpoint was tested with fixtures. Validate real model quality before demonstrating it. No cloud deployment is required for the local demo.

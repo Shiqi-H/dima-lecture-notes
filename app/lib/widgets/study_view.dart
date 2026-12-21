@@ -6,6 +6,7 @@ import '../models/glossary_term.dart';
 import '../models/language.dart';
 import '../models/study.dart';
 import '../models/transcript.dart';
+import '../models/term_index.dart';
 import '../providers/glossary_providers.dart';
 import '../providers/lecture_providers.dart';
 import '../providers/player_providers.dart';
@@ -112,14 +113,31 @@ class _StudyViewState extends ConsumerState<StudyView> {
     final original = source;
     setState(() => busy = true);
     try {
-      final picked = slides ? await Slides.pick(id) : null;
+      final picked = slides ? await ref.read(slidePickerProvider)(id) : null;
       if (slides && picked == null) return;
       try {
-        final rows = await api.study(
-          widget.transcript,
-          language.code,
-          pdf: picked?.file,
-        );
+        List<Data> rows;
+        var dictionary = false;
+        try {
+          rows = await api.study(
+            widget.transcript,
+            language.code,
+            pdf: picked?.file,
+          );
+        } on Exception {
+          if (slides || !mounted) rethrow;
+          dictionary = true;
+          rows = dictionaryCards(widget.transcript, [
+            ...ref.read(courseGlossaryProvider(currentCourse)),
+            ...ref.read(glossaryTermsProvider),
+          ], language);
+          if (rows.isEmpty) {
+            notice(
+              'No matching bilingual terms. Add a translated term or use the fill-in questions.',
+            );
+            return;
+          }
+        }
         if (!mounted) return;
         if (picked != null) {
           await picked.file.rename((await Slides.file(id)).path);
@@ -140,7 +158,11 @@ class _StudyViewState extends ConsumerState<StudyView> {
             );
           }
           await repo.saveStudy(id, {'cards': rows});
-          notice('Review the generated answers against the recording.');
+          notice(
+            dictionary
+                ? 'Created ${rows.length} cards from matching bilingual terms.'
+                : 'Review the generated answers against the recording.',
+          );
         }
       } finally {
         if (picked != null && await picked.file.exists()) {
@@ -151,7 +173,7 @@ class _StudyViewState extends ConsumerState<StudyView> {
       notice(
         slides
             ? 'Check the service and use an unlocked PDF up to 25 MB and 200 pages.'
-            : 'Study model unavailable. Use the local questions or configure STUDY_MODEL.',
+            : 'Could not save your study cards. Check your connection.',
       );
     } finally {
       if (mounted) setState(() => busy = false);
@@ -188,6 +210,12 @@ class _StudyViewState extends ConsumerState<StudyView> {
       caseSensitive: false,
     );
     final pages = (data['pages'] as List? ?? []).whereType<Data>().toList();
+    final occurrences = <GlossaryTerm, int>{};
+    for (final t in terms) {
+      final match = termPattern(t.original.term);
+      final index = lines.indexWhere((s) => match.hasMatch(s.text));
+      if (index >= 0) occurrences[t] = index;
+    }
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
       child: Text(text, style: Theme.of(context).textTheme.titleMedium),
@@ -265,7 +293,7 @@ class _StudyViewState extends ConsumerState<StudyView> {
         for (final (i, s) in lines.indexed)
           if (s.checks.isNotEmpty)
             quote(i, '${formatDuration(s.start)} · ${s.checks.join(', ')}'),
-        heading('Lecture cues'),
+        if (lines.any((s) => labels.hasMatch(s.text))) heading('Lecture cues'),
         for (final (i, s) in lines.indexed)
           if (labels.hasMatch(s.text))
             quote(
@@ -273,21 +301,19 @@ class _StudyViewState extends ConsumerState<StudyView> {
               '${formatDuration(s.start)} · ${labels.firstMatch(s.text)![0]}',
             ),
         heading('Term index'),
-        for (final t in terms)
-          if (lines.indexWhere(
-                (s) => s.text.toLowerCase().contains(
-                  t.original.term.toLowerCase(),
-                ),
-              )
-              case final i when i >= 0)
-            ListTile(
-              title: Text(t.original.term),
-              subtitle: Text(
-                '${formatDuration(lines[i].start)} · ${t.translations[language]?.term ?? t.original.definition}',
-              ),
-              onTap: () => play(i),
-              onLongPress: () => editTerm(context, ref, course, term: t),
+        if (occurrences.isEmpty)
+          const ListTile(
+            title: Text('Use a sentence menu to add a course term.'),
+          ),
+        for (final MapEntry(key: t, value: i) in occurrences.entries)
+          ListTile(
+            title: Text(t.original.term),
+            subtitle: Text(
+              '${formatDuration(lines[i].start)} · ${t.translations[language]?.term ?? t.original.definition}',
             ),
+            onTap: () => play(i),
+            onLongPress: () => editTerm(context, ref, course, term: t),
+          ),
       ],
     );
   }

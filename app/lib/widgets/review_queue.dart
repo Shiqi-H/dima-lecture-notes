@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +31,33 @@ class ReviewQueue extends ConsumerStatefulWidget {
 
 class _ReviewQueueState extends ConsumerState<ReviewQueue> {
   String? revealed;
+  Timer? refresh;
+  DateTime? refreshAt;
+  void wakeAt(DateTime? time) {
+    if (refreshAt == time) return;
+    refresh?.cancel();
+    refreshAt = time;
+    if (time != null) {
+      refresh = Timer(
+        time.difference(DateTime.now()) + const Duration(milliseconds: 50),
+        () {
+          if (mounted) {
+            setState(() {
+              refreshAt = null;
+              revealed = null;
+            });
+          }
+        },
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    refresh?.cancel();
+    super.dispose();
+  }
+
   DateTime? get exam =>
       DateTime.tryParse(widget.data['exam']?.toString() ?? '');
   String date(DateTime d) => '${d.day}/${d.month}/${d.year}';
@@ -57,6 +86,7 @@ class _ReviewQueueState extends ConsumerState<ReviewQueue> {
         message('Enable notifications in Settings to get reminders');
         return;
       }
+      if (!mounted) return;
       await Reminders.schedule(widget.id, due);
       message('Reminder set for ${due.toString().substring(0, 16)}');
     } catch (_) {
@@ -84,6 +114,7 @@ class _ReviewQueueState extends ConsumerState<ReviewQueue> {
             .where((d) => d.isAfter(now))
             .toList()
           ..sort();
+    wakeAt(future.firstOrNull);
     final pending = questions
         .where((q) => !(progress(q)?.due.isAfter(now) ?? false))
         .toList();
@@ -162,14 +193,24 @@ class _ReviewQueueState extends ConsumerState<ReviewQueue> {
           leading: const Icon(Icons.event),
           title: Text(exam == null ? 'Set exam date' : 'Exam · ${date(exam!)}'),
           onTap: () async {
+            final today = DateTime.now();
+            final first = DateTime(today.year, today.month, today.day + 1);
             final chosen = await showDatePicker(
               context: context,
-              firstDate: now.add(const Duration(days: 1)),
-              lastDate: DateTime(now.year + 5),
+              firstDate: first,
+              initialDate: exam != null && !exam!.isBefore(first)
+                  ? exam
+                  : DateTime(today.year, today.month, today.day + 7),
+              lastDate: DateTime(today.year + 5, 12, 31),
             );
             if (chosen != null && mounted) {
               await save({
-                'exam': chosen.add(const Duration(hours: 9)).toIso8601String(),
+                'exam': DateTime(
+                  chosen.year,
+                  chosen.month,
+                  chosen.day,
+                  9,
+                ).toIso8601String(),
               });
             }
           },
@@ -200,13 +241,16 @@ class _ReviewQueueState extends ConsumerState<ReviewQueue> {
           leading: const Icon(Icons.auto_awesome_outlined),
           title: const Text('Generate questions and terms'),
           subtitle: const Text(
-            'Send transcript to the configured local model. Check answers against the source.',
+            'Send the transcript to your study service. If no model is configured, use matching bilingual terms.',
           ),
           onTap: widget.generate,
         ),
         if (cards.isNotEmpty)
           TextButton(
-            onPressed: () => save({'cards': []}),
+            onPressed: () {
+              setState(() => revealed = null);
+              save({'cards': []});
+            },
             child: const Text('Use local questions'),
           ),
       ],

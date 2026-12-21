@@ -1,6 +1,27 @@
-> Historical planning snapshot. See [current evidence and remaining checks](README.md) for the iOS build.
+# Course requirements audit · 21 December 2026
 
-# Project requirements checklist
+This review covers the iOS working copy. The planning snapshot below describes an earlier branch. The course introduction (pp. 6–9) and lecture criteria are distinguished from lab recommendations and release work.
+
+| Course criterion | Current evidence | Outstanding |
+|---|---|---|
+| Original idea and connected screens | Recording → transcript → synchronized slides → review. Course terms link vocabulary to the recording. | Demonstrate the complete flow live. |
+| Architecture, asynchronous processing and data | [Design and testing](Design-and-testing.pdf) explains Riverpod, repositories, device files, Firestore, job polling and a worker queue. | Explain the local media trade-off at the exam. |
+| External service beyond Firebase | FastAPI runs Whisper and PDF alignment on the demo host. | Optional Ollama quality is unverified. |
+| Custom design, English interface and multiple devices | Shared colors, lecture tiles, progress indicators and a persistent tablet library. Translations are study content. | Check rotation and split view. |
+| Testing and defects | [Reproduction steps](ios-testing.md), [results](evidence.txt) and regression tests. Confirming the exam calendar without tapping a date failed on both devices. A default date now makes confirmation effective. Term matching avoids substrings and edits retain other translations. | Verify native dialogs and delivery separately. |
+| English report and technical presentation | [Report](Design-and-testing.pdf), [slides](Presentation.pdf), [timed rehearsal and two sample lectures](README.md). | The team must present and answer questions. |
+
+## Lab recommendations
+
+- Labs 1, 4 and 6 cover styling, navigation and reuse. Shared widgets and services are in app/lib. Review has a 2× text test. A complete accessibility pass remains open.
+- Labs 3 and 5 cover configuration, permissions and tests. The demo uses local services, requests alerts on demand and validates generated content. Unit suites use fakes and the simulator suite exercises native plugins and local services.
+- Lab 5 coverage includes line and branch counts. The report describes individual exam-cutoff conditions. No suite-wide condition percentage is available. The dependency diagram is informal. Formal UML is optional.
+- Keep production credentials and build products out of the source submission. A signed device build is needed only for a physical-device demo.
+
+---
+
+## Historical planning snapshot (19 December 2026)
+
 
 What Baresi and Simone asked for in lectures and labs, and where we are.
 Status checked on 19/12/2026 against `main` (scaffold only) and PR #1

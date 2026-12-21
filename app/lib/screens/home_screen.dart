@@ -42,7 +42,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         context: context,
         builder: (context) => ImportDialog(
           fileName: recording.fileName,
-          course: lastLecture?.course ?? '',
+          course: filter ?? lastLecture?.course ?? '',
         ),
       );
       if (details == null || !context.mounted) return;
@@ -110,7 +110,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 tooltip: 'Courses',
                 icon: const Icon(Icons.menu_book_outlined),
                 onSelected: (v) {
-                  setState(() => filter = v);
+                  setState(() => filter = v.isEmpty ? null : v);
                   ref.read(selectedLectureIdProvider.notifier).select(null);
                 },
                 itemBuilder: (_) => [
@@ -183,6 +183,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               // don't hide the last lecture behind the button
               padding: const EdgeInsets.only(bottom: 88),
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 20, 18, 8),
+                  child: Text(
+                    active == null
+                        ? '${value.length} ${value.length == 1 ? "recording" : "recordings"} · ${courses.length} ${courses.length == 1 ? "course" : "courses"}'
+                        : 'Recordings in $active',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
                 for (final l in value)
                   if (active == null || l.course == active)
                     LectureTile(

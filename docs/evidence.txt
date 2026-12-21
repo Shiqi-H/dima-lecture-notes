@@ -1,8 +1,8 @@
 Lecture Notes | macOS arm64 | 21 December 2026
-No issues found! (ran in 1.6s)
-00:04 +65: All tests passed!
-lines: 1003/1300 (77.2%)
-branches: 333/508 (65.6%)
+No issues found! (ran in 2.3s)
+00:05 +68: All tests passed!
+lines: 1071/1395 (76.8%)
+branches: 346/533 (64.9%)
 .......................................                                  [100%]
 ================================ tests coverage ================================
 ______________ coverage: platform darwin, python 3.12.16-final-0 _______________
@@ -18,10 +18,30 @@ app/suspicious.py       37      0     18      0   100%
 app/transcriber.py      63     18     12      0    68%   46-52, 72-91
 ----------------------------------------------------------------
 TOTAL                  305     20     68      2    92%
-Coverage JSON written to file ../.work/python.json
-39 passed in 5.89s
+Coverage JSON written to file ../.work/qa-py.json
+39 passed in 7.49s
 study owner OK, other and anonymous denied
 terms owner OK, other and anonymous denied
 transcripts owner OK, other and anonymous denied
 widgets 6 sentences [{'title': 'Flutter widget', 'index': 0}, {'title': 'State changes', 'index': 1}, {'title': 'Accessibility audit', 'index': None}, {'title': 'Layout breakpoint', 'index': 3}, {'title': 'Tablet layout', 'index': 4}]
 storage 6 sentences [{'title': 'Audio recording', 'index': 0}, {'title': 'Transcript timestamps', 'index': 1}, {'title': 'Database records', 'index': 2}, {'title': 'Background worker', 'index': 5}]
+
+iPhone 17 simulator 27.3 | Runner log excerpts
+PASS registration and validation
+PASS reset, login, import, transcription and layout tablet=false
+PASS native audio seek, pause and correction
+PASS PDF upload, alignment, viewer and linked section
+PASS native notification queue
+PASS review and exam date
+PASS glossary, course filter, delete and sign out
+01:17 +2: All tests passed!
+
+iPad Air 11-inch M4 simulator 27.3 | Runner log excerpts
+PASS registration and validation
+PASS reset, login, import, transcription and layout tablet=true
+PASS native audio seek, pause and correction
+PASS PDF upload, alignment, viewer and linked section
+PASS native notification queue
+PASS review and exam date
+PASS glossary, course filter, delete and sign out
+01:07 +2: All tests passed!

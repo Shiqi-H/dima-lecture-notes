@@ -64,4 +64,4 @@ See [the demo runbook](docs/README.md), [design and testing](docs/Design-and-tes
 backend/.venv/bin/python scripts/check_demo.py
 ```
 
-CI also defines a macOS iOS simulator build. Production Firebase provisioning, signing, iOS runtime checks and the live presentation remain device or team tasks.
+CI also defines a macOS iOS simulator build. Production Firebase provisioning, signing, [remaining device checks](docs/ios-testing.md) and the live presentation remain device or team tasks.

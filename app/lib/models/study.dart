@@ -1,4 +1,5 @@
 import 'transcript.dart';
+import 'term_index.dart' show termPattern;
 
 typedef Data = Map<String, dynamic>;
 
@@ -13,6 +14,10 @@ class Question {
     Transcript transcript,
     Iterable<String> terms,
   ) {
+    final patterns = {
+      for (final t in terms)
+        if (t.isNotEmpty) t: termPattern(t),
+    };
     final candidates = <Question>[];
     final words = RegExp(r'[\p{L}\p{N}]{4,}', unicode: true);
     final stop = {
@@ -45,17 +50,13 @@ class Question {
               .toList()
             ..sort((a, b) => b.length.compareTo(a.length));
       final term =
-          terms
-              .where(
-                (t) =>
-                    t.isNotEmpty &&
-                    s.text.toLowerCase().contains(t.toLowerCase()),
-              )
+          patterns.keys
+              .where((name) => patterns[name]!.hasMatch(s.text))
               .firstOrNull ??
           choices.firstOrNull;
       if (term == null) continue;
       final prompt = s.text.replaceAll(
-        RegExp(RegExp.escape(term), caseSensitive: false),
+        patterns[term] ?? termPattern(term),
         '_____',
       );
       candidates.add(Question(i, 'Fill the gap · $prompt', s.text));
