@@ -21,7 +21,7 @@ turns a lecture recording into notes you can actually study from:
 - tap a sentence in the transcript to jump to that point in the audio
 - a bilingual glossary per course (useful for us since most of us are not native English speakers)
 - align the transcript with the slides
-- review questions + spaced repetition reminders before the exam
+- an outline and a mind map of the lecture, tap a point to hear it, with a reminder before the exam
 - two-pane layout on tablets
 
 ## Repository organization
@@ -52,7 +52,7 @@ Find the device ID with `flutter devices`. Use a free local port set (9099, 8080
 
 For a signed iPhone build, select the team for Runner in app/ios/Runner.xcworkspace. On an isolated trusted LAN, use the Mac's reachable address for the Auth and Firestore host fields in a local copy of app/firebase.json and pass that config to the Firebase CLI. Bind Uvicorn to the same interface. Pass `--dart-define=DEV_HOST=<Mac-hostname>.local` to the run script. Optional API_URL overrides only the processing service. Do not expose the emulators or processing service to the public internet.
 
-See [the demo runbook](docs/README.md), [design and testing](docs/Design-and-testing.pdf), [technical presentation](docs/Presentation.pdf) and [processing endpoints](backend/README.md). Local review and manual glossary entries work without Ollama. Additional generated questions and translations require a configured local model.
+See [the demo runbook](docs/README.md), [design and testing](docs/Design-and-testing.pdf), [technical presentation](docs/Presentation.pdf) and [processing endpoints](backend/README.md). The outline needs a language model, chosen in Settings: Ollama on the computer that runs the backend, or a cloud provider (GPT, DeepSeek, Kimi, Qwen, Gemini) with your own API key. Everything else works without it.
 
 ## Verification
 

@@ -38,7 +38,7 @@ Every handout has the same parts:
 | Sections | Groups of transcript sentences, one per slide range | slide alignment |
 | Slides not covered | Pages with no time assigned | slide alignment |
 | To check | List of suspicious words, tap to jump and fix | suspicious words |
-| Quick review | Review cards with source timestamp | review questions (LLM) |
+| Quick review | Not generated. The app writes an outline and a mind map with timestamps instead | outline (LLM) |
 | Term index | Course glossary, each term with the sentences where it appears | glossary |
 | Labels summary | Only partly: we can look for phrases like "important" or "in the exam", but not decide what is really important | keyword search, later |
 

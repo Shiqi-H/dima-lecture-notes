@@ -15,8 +15,9 @@ who needs to read it. "Now" is what the code does today, "Planned" is not built 
 | Transcription jobs | Firestore, written by the backend | The app listens instead of polling every second, and jobs survive a restart | Planned |
 | Slide PDF | Device documents folder | Fast local preview. The server extracts text during alignment | Now |
 | Glossary | Firestore `users/{uid}/terms` | Course and normalized term identify an entry. User edits override DIMA starter terms | Now |
-| Slide anchors, review progress, exam date and generated questions | Firestore `users/{uid}/study/{lectureId}` | Shared independently from audio and PDF files | Now |
-| One-time review reminders | OS notification scheduler | Permission is requested on demand | Now |
+| Slide anchors, exam date and outline | Firestore `users/{uid}/study/{lectureId}` | Shared independently from audio and PDF files | Now |
+| API keys of the AI providers, chosen model | Keychain (iOS) or Keystore (Android) | Secrets stay on the device and never reach Firestore. One entry per account | Now |
+| One-time reminders | OS notification scheduler | Permission is requested on demand | Now |
 | Playback position | Firestore | Start a lecture on the phone, go on from the same sentence on the tablet | Planned |
 | Device-only settings (reminder time, upload on Wi-Fi only) | `shared_preferences` | Small and about this device only, no reason to sync | Planned |
 

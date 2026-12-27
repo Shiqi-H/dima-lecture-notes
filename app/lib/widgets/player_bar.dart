@@ -53,7 +53,13 @@ class PlayerBar extends ConsumerWidget {
                   : null,
             ),
           ),
-          Text('${formatDuration(position)} / ${formatDuration(total)}'),
+          // 字体太大时手机上放不下 (overflow)
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.5,
+            child: Text(
+              '${formatDuration(position)} / ${formatDuration(total)}',
+            ),
+          ),
           const SizedBox(width: 8),
         ],
       ),

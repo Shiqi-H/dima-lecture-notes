@@ -15,7 +15,7 @@ import '../providers/transcription_providers.dart';
 import '../providers/user_providers.dart';
 import '../services/slides.dart';
 import '../utils/format_duration.dart';
-import 'review_queue.dart';
+import 'outline_view.dart';
 import 'term_editor.dart';
 import 'transcript_view.dart';
 
@@ -108,83 +108,24 @@ class _StudyViewState extends ConsumerState<StudyView> {
     }
   }
 
-  Future<void> process(bool slides) async {
+  Future<void> align() async {
     final api = ref.read(processingApiProvider);
     final repo = ref.read(userRepositoryProvider)!;
-    final target = ref.read(translationLanguageProvider);
-    final language = target == source
-        ? Language.values.firstWhere((l) => l != source)
-        : target;
-    final currentCourse = course;
-    final original = source;
     setState(() => busy = true);
     try {
-      final picked = slides ? await ref.read(slidePickerProvider)(id) : null;
-      if (slides && picked == null) return;
+      final picked = await ref.read(slidePickerProvider)(id);
+      if (picked == null) return;
       try {
-        List<Data> rows;
-        var dictionary = false;
-        try {
-          rows = await api.study(
-            widget.transcript,
-            language.code,
-            pdf: picked?.file,
-          );
-        } on Exception {
-          if (slides || !mounted) rethrow;
-          dictionary = true;
-          rows = dictionaryCards(widget.transcript, [
-            ...ref.read(courseGlossaryProvider(currentCourse)),
-            ...ref.read(glossaryTermsProvider),
-          ], language);
-          if (rows.isEmpty) {
-            notice(
-              'No matching bilingual terms. Add a translated term or use the fill-in questions.',
-            );
-            return;
-          }
-        }
+        final pages = await api.alignSlides(widget.transcript, picked.file);
         if (!mounted) return;
-        if (picked != null) {
-          await picked.file.rename((await Slides.file(id)).path);
-          store(repo.saveStudy(id, {'pages': rows, 'filename': picked.name}));
-        } else {
-          final existing = ref
-              .read(courseGlossaryProvider(currentCourse))
-              .map((t) => t.original.term.toLowerCase())
-              .toSet();
-          for (final row in rows) {
-            if (!existing.add((row['term'] as String).toLowerCase())) continue;
-            store(
-              repo.saveTerm(
-                currentCourse,
-                TermText(row['term'], lines[row['index']].text),
-                original,
-                language,
-                TermText(row['translation'], row['definition']),
-              ),
-            );
-          }
-          final before = ref.read(studyProvider(id)).value ?? {};
-          store(
-            repo.saveStudy(id, {...staleProgress(before, rows), 'cards': rows}),
-          );
-          notice(
-            dictionary
-                ? 'Created ${rows.length} cards from matching bilingual terms.'
-                : 'Review the generated answers against the recording.',
-          );
-        }
+        await picked.file.rename((await Slides.file(id)).path);
+        store(repo.saveStudy(id, {'pages': pages, 'filename': picked.name}));
       } finally {
-        if (picked != null && await picked.file.exists()) {
-          await picked.file.delete();
-        }
+        if (await picked.file.exists()) await picked.file.delete();
       }
     } catch (_) {
       notice(
-        slides
-            ? 'Check the service and use an unlocked PDF up to 25 MB and 200 pages.'
-            : 'Could not save your study cards. Check your connection.',
+        'Check the service and use an unlocked PDF up to 25 MB and 200 pages.',
       );
     } finally {
       if (mounted) setState(() => busy = false);
@@ -255,7 +196,7 @@ class _StudyViewState extends ConsumerState<StudyView> {
                 ? 'Send slides and transcript to the processing service'
                 : '${pages.length} pages · Tap to replace',
           ),
-          onTap: busy ? null : () => process(true),
+          onTap: busy ? null : align,
         ),
         if (busy) const LinearProgressIndicator(),
         for (final (p, page) in pages.indexed)
@@ -351,7 +292,7 @@ class _StudyViewState extends ConsumerState<StudyView> {
             tabs: [
               Tab(text: 'Transcript'),
               Tab(text: 'Notes'),
-              Tab(text: 'Review'),
+              Tab(text: 'Outline'),
             ],
           ),
           Expanded(
@@ -359,16 +300,12 @@ class _StudyViewState extends ConsumerState<StudyView> {
               children: [
                 transcript,
                 notes(data, terms),
-                ReviewQueue(
+                OutlineView(
                   id: id,
+                  course: course,
                   data: data,
-                  lines: lines,
+                  transcript: widget.transcript,
                   play: play,
-                  generate: busy ? null : () => process(false),
-                  local: Question.generate(
-                    widget.transcript,
-                    terms.map((t) => t.original.term),
-                  ),
                 ),
               ],
             ),

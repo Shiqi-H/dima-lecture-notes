@@ -11,7 +11,7 @@ The assessment criteria are in the course introduction, pages 6–9. The team mu
 
 1. Follow the root README. Run `./scripts/ios-demo.sh audio` on macOS to generate two synthetic recordings from the supplied scripts. Copy the WAV files and corresponding PDFs from docs/demo into Files on the simulator or device. Use only material you have permission to process.
 2. Register a disposable account. Import storage.wav and widgets.wav as DIMA lectures before the talk. Wait for transcription on the Mac. Use Notes to align each matching PDF. Open the eye icon and verify the renderer. Tap a timestamp and verify playback through the device speaker.
-3. Choose Chinese or Italian in Settings. Open the course glossary, search for Widget and edit a term. From a sentence menu add a term with the quoted example. Open Review, reveal an answer and tap Got it. Reopen to check persistence. Set an exam date, schedule a reminder, then check permission denial and cancellation.
+3. Choose Chinese or Italian in Settings. Open the course glossary, search for Widget and edit a term. From a sentence menu add a term with the quoted example. Prepare the outline before the talk. Open Outline, tap a point to hear it, then open the mind map. Set an exam date, schedule a reminder, then check permission denial and cancellation.
 4. Sign in on an iPad or resize the simulator. Check the two-pane library. Device-local files require the importing device. Rehearse offline with already loaded transcripts. Keep the two prepared lectures available if a new transcription takes longer than the demo.
 
 ## Speaking plan
@@ -20,10 +20,10 @@ The assessment criteria are in the course introduction, pages 6–9. The team mu
 |---|---|---|
 | 0–3 | 1 | Explain the search problem and trace a recording through the architecture. |
 | 3–6 | 2 | Explain storage boundaries, the ordered alignment algorithm and the unmatched page. |
-| 6–9 | 3 | Demonstrate a real seek, page preview, correction and graded card in the running app. |
+| 6–9 | 3 | Demonstrate a real seek, page preview, correction, outline and mind map in the running app. |
 | 9–12 | Team | Explain coverage, the regression and outstanding device checks. |
 | 12–15 | Team | Questions. |
 
 ## Acceptance still requiring hardware or services
 
-See the [iOS test record](ios-testing.md) for completed checks. Verify manual iOS Files import, PDF pinch zoom, VoiceOver, local network consent, reminder delivery, rotation and split view. Verify a signed build before a physical-device demo. Record any defects and rerun after changes. The model endpoint was tested with fixtures. Validate real model quality before demonstrating it. No cloud deployment is required for the local demo.
+See the [iOS test record](ios-testing.md) for completed checks. Verify manual iOS Files import, PDF pinch zoom, VoiceOver, local network consent, reminder delivery, rotation and split view. Verify a signed build before a physical-device demo. Record any defects and rerun after changes. Cloud providers were tested with fixtures and rejected keys only. Validate the outline of a real lecture before demonstrating it. No cloud deployment is required for the local demo.

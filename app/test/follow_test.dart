@@ -77,7 +77,7 @@ void main() {
   ) async {
     final app = await open(tester);
     await playAt(tester, app, 250);
-    for (final tab in ['Review', 'Transcript']) {
+    for (final tab in ['Outline', 'Transcript']) {
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
     }

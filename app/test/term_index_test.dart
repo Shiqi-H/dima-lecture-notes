@@ -3,8 +3,6 @@ import 'package:lecture_notes/models/term_index.dart';
 import 'package:lecture_notes/models/glossary_term.dart';
 import 'package:lecture_notes/models/language.dart';
 
-import 'helpers.dart';
-
 const starter = GlossaryTerm(
   id: 'a',
   course: 'DIMA',
@@ -34,16 +32,4 @@ void main() {
     expect(termPattern('C++').hasMatch('Try C++!'), isTrue);
     expect(termPattern('组件').hasMatch('一个组件'), isTrue);
   });
-  test(
-    'local cards cite the matching sentence and include the translation',
-    () {
-      final cards = dictionaryCards(transcript, [
-        starter,
-        starter,
-      ], Language.chinese);
-      expect(cards.single['index'], 1);
-      expect(cards.single['answer'], contains('状态'));
-      expect(dictionaryCards(transcript, [starter], Language.english), isEmpty);
-    },
-  );
 }

@@ -7,6 +7,7 @@ import 'screens/glossary_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/lecture_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/settings_screen.dart';
 
 /// Shows the login page whenever [userId] is null.
 GoRouter createRouter(ValueNotifier<String?> userId) => GoRouter(
@@ -26,6 +27,10 @@ GoRouter createRouter(ValueNotifier<String?> userId) => GoRouter(
           path: 'lecture/:id',
           builder: (context, state) =>
               LectureScreen(lectureId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: 'settings',
+          builder: (context, state) => const SettingsScreen(),
         ),
         GoRoute(
           path: 'glossary/:course',
