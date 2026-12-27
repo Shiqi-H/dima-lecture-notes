@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,13 +10,85 @@ import 'package:lecture_notes/models/glossary_term.dart';
 import 'package:lecture_notes/models/language.dart';
 import 'package:lecture_notes/models/study.dart';
 import 'package:lecture_notes/models/transcript.dart';
+import 'package:lecture_notes/providers/glossary_providers.dart';
+import 'package:lecture_notes/providers/user_providers.dart';
 import 'package:lecture_notes/services/processing_api.dart';
 import 'package:lecture_notes/services/user_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
+class _NoStudyApi extends FakeApi {
+  _NoStudyApi(super.replies);
+
+  @override
+  Future<List<Data>> study(
+    Transcript transcript,
+    String language, {
+    File? pdf,
+  }) => throw const SocketException('unreachable');
+}
+
+/// Saves locally, but the server never confirms, as without internet.
+class OfflineRepository extends UserRepository {
+  OfflineRepository(super.db, super.userId);
+
+  @override
+  Future<void> saveStudy(String id, Data patch) {
+    super.saveStudy(id, patch).ignore();
+    return Completer<void>().future;
+  }
+}
+
 void main() {
+  test('new questions do not inherit the progress of the old ones', () {
+    final study = {
+      'cards': [
+        {'index': 0, 'question': 'What is a widget?'},
+        {'index': 1, 'question': 'What is state?'},
+      ],
+      'model_q0': {'stage': 3, 'due': 1},
+      'model_q1': {'stage': 4, 'due': 1},
+      'local_q0': {'stage': 1, 'due': 1},
+    };
+    expect(
+      staleProgress(study, [
+        {'index': 0, 'question': 'What is a widget?'},
+        {'index': 1, 'question': 'Who changes the state?'},
+      ]),
+      {'model_q1': null},
+    );
+  });
+  testWidgets('cards can be generated without internet', (t) async {
+    final app = TestApp()..api = _NoStudyApi([doneJob]);
+    await app.repository.saveLecture(lecture('x'));
+    await app.repository.saveTranscript('x', transcript);
+    await app.start(
+      t,
+      overrides: [
+        userRepositoryProvider.overrideWithValue(
+          OfflineRepository(app.db, 'ada@polimi.it'),
+        ),
+        translationLanguageProvider.overrideWithValue(Language.italian),
+      ],
+    );
+    await t.tap(find.text('Lecture x'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Review'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Generate questions and terms'));
+    await t.tap(find.text('Generate questions and terms'));
+    // not pumpAndSettle: a progress bar that never stops would time out
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(
+      find.text('What does “State” mean in this lecture?'),
+      findsOneWidget,
+    );
+  });
+
   test('exam cap, retry and uncapped intervals', () {
     final now = DateTime(2026, 12, 10);
     final first = Review.grade(null, true, now, null);

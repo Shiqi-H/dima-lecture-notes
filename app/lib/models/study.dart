@@ -102,3 +102,18 @@ class Review {
 
   Data toJson() => {'stage': stage, 'due': due.millisecondsSinceEpoch};
 }
+
+/// Progress is saved by sentence. When [cards] replace the ones in [study],
+/// this clears it, except for the questions that stay the same.
+Data staleProgress(Data study, List<Data> cards) {
+  String key(Map card) => 'model_q${card['index']} ${card['question']}';
+  final old = (study['cards'] as List? ?? []).whereType<Map>().map(key).toSet();
+  final kept = {
+    for (final card in cards)
+      if (old.contains(key(card))) 'model_q${card['index']}',
+  };
+  return {
+    for (final k in study.keys)
+      if (k.startsWith('model_') && !kept.contains(k)) k: null,
+  };
+}

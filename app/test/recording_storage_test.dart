@@ -34,6 +34,10 @@ void main() {
     expect(await File(path).readAsBytes(), [1, 2, 3]);
   });
 
+  test('lecture videos can be chosen', () {
+    expect(RecordingStorage.extensions, contains('mp4'));
+  });
+
   test('a file without extension can be saved too', () async {
     await storage.save('1', recording('recording', Stream.value([1])));
     expect(await storage.find('1'), endsWith('/1'));

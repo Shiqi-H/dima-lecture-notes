@@ -1,10 +1,9 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// An audio file chosen by the user, not copied yet.
+/// An audio or video file chosen by the user, not copied yet.
 class PickedRecording {
   const PickedRecording({required this.fileName, required this.read});
 
@@ -20,13 +19,16 @@ class RecordingStorage {
   // not be saved anywhere
   final Future<Directory> Function() _appFolder;
 
+  /// Recorded lectures are often videos: we only use their sound.
+  static const extensions = ['m4a', 'mp3', 'wav', 'aac', 'flac', 'mp4', 'mov'];
+
   /// Lets the user choose a recording. Null if they change their mind.
   Future<PickedRecording?> pick() async {
-    // on iOS the "audio" type opens the music library instead of the files
-    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
+    // not FileType.audio: on iOS it opens the music library instead of the
+    // files, and it leaves out videos
     final file = await FilePicker.pickFile(
-      type: isIos ? FileType.custom : FileType.audio,
-      allowedExtensions: isIos ? ['m4a', 'mp3', 'wav', 'aac', 'flac'] : null,
+      type: FileType.custom,
+      allowedExtensions: extensions,
     );
     if (file == null) return null;
     return PickedRecording(fileName: file.name, read: file.readAsByteStream);
