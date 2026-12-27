@@ -45,6 +45,12 @@ class _StudyViewState extends ConsumerState<StudyView> {
     }
   }
 
+  /// Not awaited: the write is visible at once, but without internet its future
+  /// would never complete.
+  void store(Future<void> write) => write
+      .catchError((Object _) => notice('Could not save your study material'))
+      .ignore();
+
   void play(int i) {
     final path = widget.audioPath;
     if (path == null) {
@@ -141,7 +147,7 @@ class _StudyViewState extends ConsumerState<StudyView> {
         if (!mounted) return;
         if (picked != null) {
           await picked.file.rename((await Slides.file(id)).path);
-          await repo.saveStudy(id, {'pages': rows, 'filename': picked.name});
+          store(repo.saveStudy(id, {'pages': rows, 'filename': picked.name}));
         } else {
           final existing = ref
               .read(courseGlossaryProvider(currentCourse))
@@ -149,15 +155,20 @@ class _StudyViewState extends ConsumerState<StudyView> {
               .toSet();
           for (final row in rows) {
             if (!existing.add((row['term'] as String).toLowerCase())) continue;
-            await repo.saveTerm(
-              currentCourse,
-              TermText(row['term'], lines[row['index']].text),
-              original,
-              language,
-              TermText(row['translation'], row['definition']),
+            store(
+              repo.saveTerm(
+                currentCourse,
+                TermText(row['term'], lines[row['index']].text),
+                original,
+                language,
+                TermText(row['translation'], row['definition']),
+              ),
             );
           }
-          await repo.saveStudy(id, {'cards': rows});
+          final before = ref.read(studyProvider(id)).value ?? {};
+          store(
+            repo.saveStudy(id, {...staleProgress(before, rows), 'cards': rows}),
+          );
           notice(
             dictionary
                 ? 'Created ${rows.length} cards from matching bilingual terms.'

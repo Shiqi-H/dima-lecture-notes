@@ -47,6 +47,7 @@ dependencies:
   flutter_local_notifications: ^23.2.0
   timezone: ^0.11.2
   pdfx: ^2.11.1
+  scrollable_positioned_list: ^0.3.8
 
 dev_dependencies:
   integration_test:

@@ -95,12 +95,16 @@ class FakeStorage implements RecordingStorage {
     read: () => const Stream.empty(),
   );
   bool saveFails = false;
+  int cleared = 0;
 
   /// Ids of the lectures with a recording on this device.
   final saved = <String>{};
 
   @override
   Future<PickedRecording?> pick() async => picked;
+
+  @override
+  Future<void> clearPicked() async => cleared++;
 
   @override
   Future<String?> find(String lectureId) async =>
