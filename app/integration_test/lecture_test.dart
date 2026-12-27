@@ -19,6 +19,11 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfx/pdfx.dart';
 
+// Recordings can also be videos: --dart-define=RECORDING=mp4
+const recordingType = String.fromEnvironment('RECORDING', defaultValue: 'wav');
+// Change it if another program uses the port of the emulator
+const firestorePort = int.fromEnvironment('FIRESTORE_PORT', defaultValue: 8080);
+
 Future<List<int>> fixture(String ext) async {
   final r = await http.get(Uri.parse('http://127.0.0.1:18746/widgets.$ext'));
   if (r.statusCode != 200) throw HttpException('Missing local fixture $ext');
@@ -28,10 +33,10 @@ Future<List<int>> fixture(String ext) async {
 class FixtureStorage extends RecordingStorage {
   @override
   Future<PickedRecording> pick() async {
-    final wav = await fixture('wav');
+    final bytes = await fixture(recordingType);
     return PickedRecording(
-      fileName: 'Widgets.wav',
-      read: () => Stream.value(wav),
+      fileName: 'Widgets.$recordingType',
+      read: () => Stream.value(bytes),
     );
   }
 }
@@ -45,9 +50,18 @@ void main() {
         options: DefaultFirebaseOptions.currentPlatform,
       );
       final auth = FirebaseAuth.instance;
-      await auth.useAuthEmulator('127.0.0.1', 9099);
+      // Android reaches the computer through `adb reverse`, not 10.0.2.2
+      await auth.useAuthEmulator(
+        '127.0.0.1',
+        9099,
+        automaticHostMapping: false,
+      );
       final db = FirebaseFirestore.instance;
-      db.useFirestoreEmulator('127.0.0.1', 8080);
+      db.useFirestoreEmulator(
+        '127.0.0.1',
+        firestorePort,
+        automaticHostMapping: false,
+      );
       await auth.signOut();
       final storage = FixtureStorage();
       await t.pumpWidget(
@@ -98,7 +112,7 @@ void main() {
         await t.pump(const Duration(milliseconds: 600));
       }
 
-      final email = 'ios${DateTime.now().microsecondsSinceEpoch}@example.test';
+      final email = 'test${DateTime.now().microsecondsSinceEpoch}@example.test';
       final password = 'test-${DateTime.now().microsecondsSinceEpoch}';
       await press('Sign in');
       await wait(find.text('Enter your email address'));
@@ -131,6 +145,14 @@ void main() {
           .watchTranscript(id)
           .firstWhere((v) => v != null))!;
       expect(transcript.sentences.length, greaterThanOrEqualTo(3));
+      // everything else also passes with the local cache alone
+      await db.waitForPendingWrites().timeout(const Duration(seconds: 20));
+      final remote = await db
+          .doc('users/${auth.currentUser!.uid}/transcripts/$id')
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 20));
+      expect(remote.exists, isTrue);
+      debugPrint('PASS transcript read back from the server');
       debugPrint(
         'PASS reset, login, import, transcription and layout tablet=$tablet',
       );
@@ -182,11 +204,19 @@ void main() {
       await wait(find.textContaining('Exam ·'));
       await Reminders.init();
       final plugin = FlutterLocalNotificationsPlugin();
-      final ios = plugin
-          .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin
-          >()!;
-      expect(await ios.requestPermissions(provisional: true), isTrue);
+      final allowed = Platform.isIOS
+          ? await plugin
+                .resolvePlatformSpecificImplementation<
+                  IOSFlutterLocalNotificationsPlugin
+                >()!
+                .requestPermissions(provisional: true)
+          // granted before the test, see docs/android-testing.md
+          : await plugin
+                .resolvePlatformSpecificImplementation<
+                  AndroidFlutterLocalNotificationsPlugin
+                >()!
+                .areNotificationsEnabled();
+      expect(allowed, isTrue);
       await Reminders.schedule(
         id,
         DateTime.now().add(const Duration(hours: 1)),
@@ -227,7 +257,7 @@ void main() {
       await t.pumpAndSettle();
       debugPrint('PASS glossary, course filter, delete and sign out');
     },
-    // Let iOS manage accessibility during this pointer-driven workflow.
+    // Let the system manage accessibility during this pointer-driven workflow.
     semanticsEnabled: false,
     timeout: const Timeout(Duration(minutes: 6)),
   );

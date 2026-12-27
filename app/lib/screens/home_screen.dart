@@ -33,8 +33,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _import(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    final storage = ref.read(recordingStorageProvider);
     try {
-      final recording = await ref.read(recordingStorageProvider).pick();
+      final recording = await storage.pick();
       if (recording == null || !context.mounted) return;
 
       final lastLecture = ref.read(lecturesProvider).value?.firstOrNull;
@@ -58,6 +59,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       messenger.showSnackBar(
         const SnackBar(content: Text('Could not import this recording')),
       );
+    } finally {
+      // also when the user cancels: a lecture can take hundreds of MB
+      storage.clearPicked().ignore();
     }
   }
 

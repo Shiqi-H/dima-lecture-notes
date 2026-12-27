@@ -212,6 +212,19 @@ void main() {
     expect(api.uploads, 1, reason: 'the server still has the recording');
   });
 
+  testWidgets('the copy of the file picker is deleted after the import', (
+    tester,
+  ) async {
+    await startApp(tester, FakeApi([doneJob]));
+    await tester.tap(find.byTooltip('Import recording'));
+    await tester.pumpAndSettle();
+    expect(app.storage.cleared, 0); // still needed
+    await tester.tap(find.text('Import'));
+    await tester.pumpAndSettle();
+    expect(app.storage.saved, hasLength(1));
+    expect(app.storage.cleared, 1);
+  });
+
   testWidgets('title and course are required', (tester) async {
     await startApp(tester, FakeApi([doneJob]));
     await tester.tap(find.byTooltip('Import recording'));
@@ -225,6 +238,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Lecture 3.final'), findsNothing);
+    expect(app.storage.cleared, 1);
   });
 
   testWidgets('choosing no file does nothing', (tester) async {

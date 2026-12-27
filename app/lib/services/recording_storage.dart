@@ -34,6 +34,10 @@ class RecordingStorage {
     return PickedRecording(fileName: file.name, read: file.readAsByteStream);
   }
 
+  /// Deletes the copy that the file picker makes of a chosen file. The original
+  /// of the user is not touched.
+  Future<void> clearPicked() => FilePicker.clearTemporaryFiles();
+
   Future<Directory> _folder() async =>
       Directory('${(await _appFolder()).path}/recordings');
 
