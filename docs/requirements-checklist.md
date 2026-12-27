@@ -6,7 +6,7 @@ This review covers the iOS working copy. The planning snapshot below describes a
 |---|---|---|
 | Original idea and connected screens | Recording → transcript → synchronized slides → outline and mind map. Course terms link vocabulary to the recording. | Demonstrate the complete flow live. |
 | Architecture, asynchronous processing and data | [Design and testing](Design-and-testing.pdf) explains Riverpod, repositories, device files, Firestore, job polling and a worker queue. | Explain the local media trade-off at the exam. |
-| External service beyond Firebase | FastAPI runs Whisper and PDF alignment on the demo host. | The quality of the outlines is unverified. |
+| External service beyond Firebase | FastAPI runs Whisper and PDF alignment on the demo host. | Outlines from uncorrected long transcripts and cloud models are unverified. |
 | Custom design, English interface and multiple devices | Shared colors, lecture tiles, progress indicators and a persistent tablet library. Translations are study content. | Check rotation and split view. |
 | Testing and defects | [Reproduction steps](ios-testing.md), [results](evidence.txt) and regression tests. Confirming the exam calendar without tapping a date failed on both devices. A default date now makes confirmation effective. Term matching avoids substrings and edits retain other translations. | Verify native dialogs and delivery separately. |
 | English report and technical presentation | [Report](Design-and-testing.pdf), [slides](Presentation.pdf), [timed rehearsal and two sample lectures](README.md). | The team must present and answer questions. |

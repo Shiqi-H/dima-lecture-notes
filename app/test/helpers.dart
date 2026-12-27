@@ -165,6 +165,7 @@ class FakeApi extends ProcessingApi {
   Exception? modelsError;
 
   final outlines = <AiSettings>[];
+  List<String> hints = [];
 
   Completer<void>? outlineAnswer;
 
@@ -177,8 +178,10 @@ class FakeApi extends ProcessingApi {
     Transcript transcript,
     Language language,
     AiSettings settings,
+    List<String> terms,
   ) async {
     outlines.add(settings);
+    hints = terms;
     await outlineAnswer?.future;
     return (fakeOutline, [fakeTerm]);
   }

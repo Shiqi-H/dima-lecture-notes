@@ -41,19 +41,19 @@ SLIDES = [
      "sentence. Preview the page, then check the unmatched slide.",
      "Next, open the outline, then the mind map, and tap a point to hear it."),
     ("OUTLINE", "The model writes, the server checks",
-     "A language model returns sections and points, each with a sentence "
-     "number. The server drops the numbers that do not exist.",
+     "The course glossary tells the model what our terms mean. The server "
+     "drops every point whose sentence does not exist.",
      "Ollama, GPT, DeepSeek, Kimi, Qwen or Gemini. The app asks before a transcript goes to the cloud."),
     ("TESTING", "A correct phrase triggered a warning",
      "The matcher treated \"in React Native\" as a misspelling of \"React "
      "Native\". A regression test caught it. The matcher now protects "
      "exact phrases first.",
-     "85 Flutter tests and 53 Python tests passed. The current version passed the workflow on an iPhone simulator."),
+     "85 Flutter tests and 54 Python tests passed. The current version passed the workflow on an iPhone simulator."),
     ("EVIDENCE", "What we measured",
      "A real 97-minute lecture became 514 sentences in 9.5 minutes on an M5 Mac. "
-     "In two synthetic recordings the service matched eight pages and left the "
-     "intentionally unspoken slide unassigned.",
-     "Still open: the quality of a real outline, scanned slides and out-of-order explanations."),
+     "A local model outlined its corrected subtitles in 79 seconds. The slide that "
+     "nobody explained stayed unassigned.",
+     "Still open: outlines from uncorrected transcripts, cloud models, scanned slides and out-of-order explanations."),
 ]
 
 c = canvas.Canvas("Presentation.pdf", pagesize=(960, 540))

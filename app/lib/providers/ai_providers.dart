@@ -49,7 +49,17 @@ class OutlineNotifier extends Notifier<AsyncValue<void>> {
     final lang = ref.read(translationLanguageProvider);
     try {
       final settings = await ref.read(aiSettingsProvider.future);
-      final (outline, terms) = await api.outline(transcript, lang, settings);
+      final glossary = ref.read(courseGlossaryProvider(course));
+      final hints = <String>[];
+      for (final t in glossary) {
+        hints.add('${t.original.term}: ${t.original.definition}');
+      }
+      final (outline, terms) = await api.outline(
+        transcript,
+        lang,
+        settings,
+        hints,
+      );
 
       // 这里不能 await，没网的时候会一直等
       repo.saveStudy(id, {'outline': outline.toJson()}).ignore();

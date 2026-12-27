@@ -91,6 +91,10 @@ PAGES = [
          "JSON: sections, points and technical terms. Every entry carries the number of the sentence "
          "where it starts, so the list and the mind map can both play the recording. New terms go "
          "to the course glossary."),
+        ("The glossary gives the context",
+         "In a six-sentence demo the local model took \"breakpoint\" for a debugger breakpoint. Asking it "
+         "to mind the context changed nothing in three attempts. With the course glossary in the "
+         "request it was right three times out of three."),
         ("Validation happens once",
          "A model can invent a sentence number, and a tap would then play the wrong passage. The "
          "service drops entries that do not point to a real sentence, restores the order and "
@@ -102,7 +106,7 @@ PAGES = [
          "their own message."),
         ("Keys and privacy",
          "The key is saved per account in the Keychain or Keystore. It travels in a header and the "
-         "service does not store it. The app asks for confirmation before a transcript goes to a cloud "
+         "service does not store it. The app asks before the transcript and the glossary go to a cloud "
          "provider. The connection to our service is plain HTTP, so it needs a trusted network."),
         ("Slow answers",
          "An outline can take minutes. Its state lives in a Riverpod notifier and not in the page, so "
@@ -110,9 +114,9 @@ PAGES = [
     ]),
     ("Testing and release decisions", SUB, [
         ("Automated campaign on 27 December 2026",
-         "All 85 Flutter tests and 53 Python tests passed on macOS. Flutter analysis reported no "
-         "issues. Dart LCOV recorded 1,301 of 1,566 lines (83.1%) and 423 of 581 branches (72.8%). Python coverage "
-         "recorded 379 of 399 statements (95.0%) and 90 of 98 branches (91.8%)."),
+         "All 85 Flutter tests and 54 Python tests passed on macOS. Flutter analysis reported no "
+         "issues. Dart LCOV recorded 1,305 of 1,570 lines (83.1%) and 424 of 582 branches (72.9%). Python coverage "
+         "recorded 382 of 402 statements (95.0%) and 92 of 100 branches (92.0%)."),
         ("Defects and regression tests",
          "The spelling matcher flagged the correct phrase \"in React Native\": exact glossary phrases "
          "are now reserved first. Without internet a progress bar never stopped, because the page "
@@ -123,12 +127,14 @@ PAGES = [
          "Firebase emulator checks allowed the owner and denied another user and an anonymous "
          "reader for three collections. Eight of nine slides matched, with the deliberately omitted "
          "page left unassigned. A real 97-minute lecture was transcribed in 9.5 minutes on an M5 "
-         "Mac, with 514 sentences."),
+         "Mac, with 514 sentences. From corrected subtitles of the same lecture, a local 9B model wrote "
+         "an outline of 7 sections and 23 points in 79 seconds. The 14 points that we compared with "
+         "the subtitles were right."),
         ("Release boundary",
          "This version passed the workflow from import to deletion on an iPhone 17 simulator, with "
-         "the real Keychain. The iPad Air and Pixel 9 runs used earlier versions, before the outline. "
-         "Cloud providers were only checked with a rejected key: the quality of a real outline, alert "
-         "delivery, signing and physical devices remain open. Keep the service private until access "
+         "the real Keychain and a local model. The iPad Air and Pixel 9 runs used earlier versions, before the outline. "
+         "Cloud providers were only checked with a rejected key. An outline from an uncorrected long "
+         "transcript, alert delivery, signing and physical devices remain open. Keep the service private until access "
          "and retention controls are in place."),
     ]),
 ]

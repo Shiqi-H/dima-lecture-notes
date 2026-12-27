@@ -48,6 +48,7 @@ class OutlineInput(BaseModel):
     language: str = Field(pattern="^(en|it|zh)$")
     provider: str = "ollama"
     model: str
+    terms: list[str] = []
 
 
 def get_index(x):
@@ -91,6 +92,9 @@ def outline(data: OutlineInput, key: Key = "") -> Outline:
     for i, line in enumerate(data.sentences):
         text += f"{i} {line}\n"
     prompt = PROMPT.format(lang=LANGS[data.language])
+    # 术语表 (glossary) 告诉模型这门课里词的意思，比如 breakpoint 不是调试的断点
+    if len(data.terms) > 0:
+        prompt += "\nMeaning of some terms in this course:\n" + "\n".join(data.terms[:60])
     answer = ask(data.provider, key, data.model, prompt, text, Outline.model_json_schema())
 
     # 只取大括号中间的部分，有的模型会包一层 ```json

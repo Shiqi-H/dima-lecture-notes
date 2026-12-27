@@ -31,8 +31,9 @@ class OutlineView extends ConsumerWidget {
         builder: (context) => AlertDialog(
           title: Text('Send to ${provider.label}?'),
           content: Text(
-            'The whole transcript will be sent to ${provider.label}. Do this '
-            'only if the professor allows it. The recording stays here.',
+            'The whole transcript and the course glossary will be sent to '
+            '${provider.label}. Do this only if the professor allows it. '
+            'The recording stays here.',
           ),
           actions: [
             TextButton(

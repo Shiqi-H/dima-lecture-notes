@@ -80,6 +80,8 @@ void main() {
     await t.pumpAndSettle();
     expect(app.players.last.soughtTo, const Duration(seconds: 3));
 
+    expect(app.api.hints, contains(startsWith('Breakpoint: The screen width')));
+
     final saved = await t.runAsync(() => app.repository.watchStudy('x').first);
     expect(Outline.fromJson(saved!['outline']).title, 'Widgets');
     final terms = await t.runAsync(() => app.repository.watchTerms().first);
@@ -212,12 +214,14 @@ void main() {
         },
         200,
         sent,
-      ).outline(transcript, Language.chinese, deepseek);
+      ).outline(transcript, Language.chinese, deepseek, ['State: data']);
       expect(outline.sections, hasLength(1));
       expect(terms, hasLength(1));
       expect(sent.single.headers['X-Provider-Key'], 'secret');
       expect(sent.single.body, isNot(contains('secret')));
-      expect(jsonDecode(sent.single.body), containsPair('language', 'zh'));
+      final body = jsonDecode(sent.single.body);
+      expect(body, containsPair('language', 'zh'));
+      expect(body['terms'], ['State: data']);
       expect('${sent.single.url}', 'http://test/outline');
     });
 

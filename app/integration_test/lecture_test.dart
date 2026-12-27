@@ -18,6 +18,7 @@ import 'package:lecture_notes/services/recording_storage.dart';
 import 'package:lecture_notes/services/slides.dart';
 import 'package:lecture_notes/services/user_repository.dart';
 import 'package:lecture_notes/services/reminders.dart';
+import 'package:lecture_notes/widgets/outline_view.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfx/pdfx.dart';
@@ -216,6 +217,17 @@ void main() {
         await icon('Pause');
         debugPrint('PASS outline, mind map and playback from a point');
       }
+      // 大纲很长的时候要先往下滚 (scroll)，不然这一行还没创建
+      await t.scrollUntilVisible(
+        find.text('Set exam date'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(OutlineView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await press('Set exam date');
       await wait(find.byType(DatePickerDialog));
       await press('OK');

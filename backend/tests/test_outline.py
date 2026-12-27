@@ -77,6 +77,15 @@ def test_entries_without_a_real_sentence_are_dropped(provider):
     assert [t["index"] for t in result["terms"]] == [1]
 
 
+def test_glossary_goes_to_the_model(provider):
+    post(terms=["Breakpoint: a screen width"] + ["x: y"] * 100)
+    prompt = json.loads(provider.requests[0].data)["messages"][0]["content"]
+    assert "in this course:\nBreakpoint: a screen width\n" in prompt
+    assert prompt.count("x: y") == 59
+    post()
+    assert "in this course" not in json.loads(provider.requests[1].data)["messages"][0]["content"]
+
+
 def test_markdown_block_is_accepted(provider):
     provider.reply = f"```json\n{provider.reply}\n```"
     assert post().status_code == 200

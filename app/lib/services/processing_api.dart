@@ -105,6 +105,7 @@ class ProcessingApi {
     Transcript transcript,
     Language language,
     AiSettings settings,
+    List<String> terms,
   ) async {
     final lines = transcript.sentences.map((s) => s.text).toList();
     final response = await _client
@@ -119,6 +120,7 @@ class ProcessingApi {
             'language': language.code,
             'provider': settings.provider.id,
             'model': settings.model,
+            'terms': terms,
           }),
         )
         .timeout(const Duration(minutes: 16));
