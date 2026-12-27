@@ -1,5 +1,3 @@
-import '../models/language.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -138,24 +136,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (ctx) => SimpleDialog(
-                title: const Text('Translation language'),
-                children: [
-                  for (final l in Language.values)
-                    SimpleDialogOption(
-                      onPressed: () {
-                        ref
-                            .read(userRepositoryProvider)
-                            ?.saveTranslationLanguage(l);
-                        Navigator.pop(ctx);
-                      },
-                      child: Text(l.label),
-                    ),
-                ],
-              ),
-            ),
+            onPressed: () => context.push('/settings'),
           ),
           IconButton(
             onPressed: () => ref.read(authServiceProvider).signOut(),

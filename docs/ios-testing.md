@@ -4,7 +4,7 @@ The Flutter integration test runs one connected workflow per device. It uses dis
 
 ## Reproduce
 
-Use the root README prerequisites. In separate terminals at the repository root run these commands, leaving each server running. Use the default processing service without an Ollama model for the fallback path.
+Use the root README prerequisites. In separate terminals at the repository root run these commands, leaving each server running. To write a real outline, also start Ollama and pass `--dart-define=OUTLINE_MODEL=<name>` with a model that you downloaded. Without it that step is skipped.
 
 ```sh
 ./scripts/ios-demo.sh audio
@@ -21,8 +21,8 @@ Boot a dedicated test simulator. The test signs out its current account. From ap
 - Choose Chinese, import a lecture into DIMA, await transcription and check that the library stays visible on the tablet only.
 - Select a sentence, pause and verify the playback position. Correct text and add a Chinese term.
 - Align a PDF, open the viewer and follow the first section back to playback.
-- Reveal answers, grade both ways and check stored stages. Trigger the model fallback. Confirm an exam date. Schedule a reminder, inspect the native queue, cancel from the UI and check the queue again.
-- Filter by course, search in Chinese, switch to Italian, cancel deletion then confirm. Verify local audio and PDF removal and remote transcript and review cleanup. Sign out.
+- Save and read an API key in the real Keychain or Keystore. With a model, write an outline, open the mind map and play a point. Confirm an exam date. Schedule a reminder, inspect the native queue, cancel from the UI and check the queue again.
+- Filter by course, search in Chinese, switch to Italian, cancel deletion then confirm. Verify local audio and PDF removal and remote transcript and outline cleanup. Sign out.
 
 ## Remaining checks
 

@@ -5,10 +5,19 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 
+import '../models/ai_settings.dart';
+import '../models/language.dart';
+import '../models/outline.dart';
 import '../models/study.dart';
 import '../models/transcript.dart';
 import '../models/transcription_job.dart';
 import '../utils/local_host.dart';
+
+// 后端给出了原因的错误 (error)，可以直接显示给用户
+class ServiceException implements Exception {
+  const ServiceException(this.message);
+  final String message;
+}
 
 /// Talks to our Python processing service (see ../../../backend).
 class ProcessingApi {
@@ -56,78 +65,82 @@ class ProcessingApi {
     return _parse(response, expectedStatus: 200);
   }
 
-  Future<List<Data>> study(
-    Transcript transcript,
-    String language, {
-    File? pdf,
-  }) async {
+  /// The pages of [pdf], each with the sentence where it starts or null.
+  Future<List<Data>> alignSlides(Transcript transcript, File pdf) async {
     final lines = transcript.sentences.map((s) => s.text).toList();
-    final http.Response response;
-    if (pdf == null) {
-      response = await _client
-          .post(
-            Uri.parse('$baseUrl/study'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'sentences': lines, 'language': language}),
-          )
-          .timeout(const Duration(seconds: 110));
-    } else {
-      final request =
-          http.MultipartRequest('POST', Uri.parse('$baseUrl/slides'))
-            ..fields['sentences'] = jsonEncode(lines)
-            ..files.add(await http.MultipartFile.fromPath('file', pdf.path));
-      response = await _client
-          .send(request)
-          .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 90));
-    }
-    if (response.statusCode != 200) {
-      throw HttpException('Study service: ${response.statusCode}');
-    }
-    final raw = jsonDecode(utf8.decode(response.bodyBytes));
-    final rows = pdf != null
-        ? raw
-        : raw is Map
-        ? raw['items']
-        : null;
-    if (rows is! List ||
-        rows.isEmpty ||
-        rows.length > (pdf == null ? 15 : 200)) {
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/slides'))
+      ..fields['sentences'] = jsonEncode(lines)
+      ..files.add(await http.MultipartFile.fromPath('file', pdf.path));
+    final response = await _client
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(const Duration(seconds: 90));
+    final rows = _json(response);
+    if (rows is! List || rows.isEmpty || rows.length > 200) {
       throw const FormatException();
     }
-    final seen = <int>{};
     for (final row in rows) {
-      if (row is! Data) throw const FormatException();
-      final i = row['index'];
-      if (pdf != null && row['title'] is! String) throw const FormatException();
-      if (pdf != null && i == null) continue;
-      if (i is! int || i < 0 || i >= lines.length) {
+      if (row is! Data || row['title'] is! String) {
         throw const FormatException();
       }
-      if (pdf == null) {
-        for (final key in [
-          'question',
-          'answer',
-          'term',
-          'translation',
-          'definition',
-        ]) {
-          final v = row[key];
-          if (v is! String || v.trim().isEmpty || v.length > 2000) {
-            throw const FormatException();
-          }
-        }
-        if (!lines[i].toLowerCase().contains(
-          (row['term'] as String).toLowerCase(),
-        )) {
-          throw const FormatException();
-        }
+      final i = row['index'];
+      if (i != null && (i is! int || i < 0 || i >= lines.length)) {
+        throw const FormatException();
       }
     }
-    return rows
-        .cast<Data>()
-        .where((r) => pdf != null || seen.add(r['index']))
-        .toList();
+    return rows.cast<Data>();
+  }
+
+  Future<List<String>> models(AiProvider provider, String key) async {
+    final response = await _client
+        .get(
+          Uri.parse('$baseUrl/providers/${provider.id}/models'),
+          headers: _keyHeader(key),
+        )
+        .timeout(const Duration(seconds: 30));
+    return List<String>.from(_json(response));
+  }
+
+  Future<(Outline, List<Data>)> outline(
+    Transcript transcript,
+    Language language,
+    AiSettings settings,
+    List<String> terms,
+  ) async {
+    final lines = transcript.sentences.map((s) => s.text).toList();
+    final response = await _client
+        .post(
+          Uri.parse('$baseUrl/outline'),
+          headers: {
+            'Content-Type': 'application/json',
+            ..._keyHeader(settings.key),
+          },
+          body: jsonEncode({
+            'sentences': lines,
+            'language': language.code,
+            'provider': settings.provider.id,
+            'model': settings.model,
+            'terms': terms,
+          }),
+        )
+        .timeout(const Duration(minutes: 16));
+    final data = _json(response);
+    return (Outline.fromJson(data), List<Data>.from(data['terms']));
+  }
+
+  Map<String, String> _keyHeader(String key) => {
+    if (key.isNotEmpty) 'X-Provider-Key': key,
+  };
+
+  dynamic _json(http.Response response) {
+    final text = utf8.decode(response.bodyBytes);
+    if (response.statusCode == 200) return jsonDecode(text);
+    // 500 错误不是 JSON，不能解析
+    if (response.statusCode != 500) {
+      final detail = jsonDecode(text)['detail'];
+      if (detail is String) throw ServiceException(detail);
+    }
+    throw HttpException('Unexpected status ${response.statusCode}');
   }
 
   Future<TranscriptionJob> _parse(

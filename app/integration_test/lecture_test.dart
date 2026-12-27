@@ -9,18 +9,24 @@ import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
 import 'package:lecture_notes/app.dart';
 import 'package:lecture_notes/firebase_options.dart';
+import 'package:lecture_notes/models/ai_settings.dart';
+import 'package:lecture_notes/models/outline.dart';
 import 'package:lecture_notes/providers/lecture_providers.dart';
 import 'package:lecture_notes/providers/study_providers.dart';
+import 'package:lecture_notes/services/ai_settings_store.dart';
 import 'package:lecture_notes/services/recording_storage.dart';
 import 'package:lecture_notes/services/slides.dart';
 import 'package:lecture_notes/services/user_repository.dart';
 import 'package:lecture_notes/services/reminders.dart';
+import 'package:lecture_notes/widgets/outline_view.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfx/pdfx.dart';
 
 // Recordings can also be videos: --dart-define=RECORDING=mp4
 const recordingType = String.fromEnvironment('RECORDING', defaultValue: 'wav');
+// 本地 Ollama 的模型名，不填就跳过大纲 (outline)
+const outlineModel = String.fromEnvironment('OUTLINE_MODEL');
 // Change it if another program uses the port of the emulator
 const firestorePort = int.fromEnvironment('FIRESTORE_PORT', defaultValue: 8080);
 
@@ -133,6 +139,7 @@ void main() {
       await wait(find.text('My lectures'));
       await icon('Settings');
       await press('中文');
+      await back();
       await icon('Import recording');
       await wait(find.text('Import'));
       await enter(1, 'DIMA');
@@ -187,17 +194,40 @@ void main() {
       await wait(find.text(edited));
       await icon('Pause');
       debugPrint('PASS PDF upload, alignment, viewer and linked section');
-      await press('Review');
-      await press('Show answer');
-      await press('Got it');
-      await press('Show answer');
-      await press('Again');
-      final state = await repo.watchStudy(id).first;
-      expect(state['local_q0']['stage'], 1);
-      expect(state['local_q1']['stage'], 0);
-      await press('Generate questions and terms');
-      await wait(find.text('Use local questions'));
-      await press('Use local questions');
+      // 真的 Keychain / Keystore，单元测试测不到
+      final store = AiSettingsStore();
+      await store.save('test', const AiSettings().withKey('secret'));
+      expect((await store.load('test')).key, 'secret');
+      debugPrint('PASS key storage');
+      await press('Outline');
+      if (outlineModel.isNotEmpty) {
+        await press('Write the outline');
+        await wait(find.text('AI model for the outlines'));
+        await press('Connect');
+        await press('Model');
+        await tap(find.text(outlineModel).last);
+        await back();
+        await press('Write the outline');
+        await wait(find.text('Mind map'), seconds: 150);
+        final study = await repo.watchStudy(id).first;
+        final outline = Outline.fromJson(study['outline']);
+        await press('Mind map');
+        await press(outline.sections.first.title);
+        await press(outline.sections.first.points.first.text);
+        await icon('Pause');
+        debugPrint('PASS outline, mind map and playback from a point');
+      }
+      // 大纲很长的时候要先往下滚 (scroll)，不然这一行还没创建
+      await t.scrollUntilVisible(
+        find.text('Set exam date'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(OutlineView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await press('Set exam date');
       await wait(find.byType(DatePickerDialog));
       await press('OK');
@@ -227,7 +257,7 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       expect(await plugin.pendingNotificationRequests(), isEmpty);
       debugPrint('PASS native notification queue');
-      debugPrint('PASS review and exam date');
+      debugPrint('PASS exam date');
       if (!tablet) await back();
       await icon('Courses');
       await tap(find.widgetWithText(PopupMenuItem<String>, 'DIMA'));

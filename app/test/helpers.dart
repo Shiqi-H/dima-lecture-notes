@@ -6,13 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lecture_notes/app.dart';
+import 'package:lecture_notes/models/ai_settings.dart';
+import 'package:lecture_notes/models/language.dart';
 import 'package:lecture_notes/models/lecture.dart';
+import 'package:lecture_notes/models/outline.dart';
+import 'package:lecture_notes/models/study.dart';
 import 'package:lecture_notes/models/transcript.dart';
 import 'package:lecture_notes/models/transcription_job.dart';
+import 'package:lecture_notes/providers/ai_providers.dart';
 import 'package:lecture_notes/providers/lecture_providers.dart';
 import 'package:lecture_notes/providers/player_providers.dart';
 import 'package:lecture_notes/providers/transcription_providers.dart';
 import 'package:lecture_notes/providers/user_providers.dart';
+import 'package:lecture_notes/services/ai_settings_store.dart';
 import 'package:lecture_notes/services/auth_service.dart';
 import 'package:lecture_notes/services/lecture_player.dart';
 import 'package:lecture_notes/services/processing_api.dart';
@@ -120,6 +126,28 @@ class FakeStorage implements RecordingStorage {
   Future<void> delete(String lectureId) async => saved.remove(lectureId);
 }
 
+const fakeOutline = Outline('Widgets', [
+  OutlineSection(0, 'What state is', [OutlinePoint(1, 'State changes on tap')]),
+]);
+const fakeTerm = {
+  'index': 1,
+  'term': 'talk',
+  'translation': 'stato',
+  'definition': 'dati',
+};
+
+class FakeAiStore extends AiSettingsStore {
+  final saved = <String, AiSettings>{};
+
+  @override
+  Future<AiSettings> load(String userId) async =>
+      saved[userId] ?? const AiSettings();
+
+  @override
+  Future<void> save(String userId, AiSettings settings) async =>
+      saved[userId] = settings;
+}
+
 /// Answers with [replies] one after the other, repeating the last one.
 /// A null reply means that the server cannot be reached.
 class FakeApi extends ProcessingApi {
@@ -133,6 +161,30 @@ class FakeApi extends ProcessingApi {
 
   /// True if the server was restarted and lost its jobs.
   bool forgotten = false;
+
+  Exception? modelsError;
+
+  final outlines = <AiSettings>[];
+  List<String> hints = [];
+
+  Completer<void>? outlineAnswer;
+
+  @override
+  Future<List<String>> models(AiProvider provider, String key) async =>
+      modelsError == null ? ['model-a', 'model-b'] : throw modelsError!;
+
+  @override
+  Future<(Outline, List<Data>)> outline(
+    Transcript transcript,
+    Language language,
+    AiSettings settings,
+    List<String> terms,
+  ) async {
+    outlines.add(settings);
+    hints = terms;
+    await outlineAnswer?.future;
+    return (fakeOutline, [fakeTerm]);
+  }
 
   @override
   Future<String> createJob(
@@ -191,6 +243,7 @@ class TestApp {
 
   final FakeAuth auth;
   final storage = FakeStorage();
+  final aiStore = FakeAiStore();
   final db = FakeFirebaseFirestore();
   final players = <FakePlayer>[];
   var api = FakeApi([doneJob]);
@@ -221,6 +274,7 @@ class TestApp {
           firestoreProvider.overrideWithValue(db),
           recordingStorageProvider.overrideWithValue(storage),
           processingApiProvider.overrideWithValue(api),
+          aiSettingsStoreProvider.overrideWithValue(aiStore),
           playerFactoryProvider.overrideWithValue(() {
             players.add(FakePlayer());
             return players.last;

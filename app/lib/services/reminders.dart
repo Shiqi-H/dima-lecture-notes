@@ -48,7 +48,7 @@ class Reminders {
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       title: 'Lecture Notes',
-      body: 'Time to review your lecture cards.',
+      body: 'Time to go over the outline of your lecture.',
     );
   }
 }
