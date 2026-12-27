@@ -2,7 +2,7 @@
 
 The assessment criteria are in the course introduction, pages 6–9. The team must present in person on an official date unless an exception applies. Use a running app on a real device or simulator. The lab weather app illustrates framework patterns.
 
-- [Design and testing](Design-and-testing.pdf) covers architecture, interaction, storage, tests and limitations. To change it, edit `design_document.py` and run it.
+- [Design and testing](Design-and-testing.pdf) covers architecture, interaction, storage, tests and limitations. To change it, edit `design_document.py` and run it. The slides work the same way, with `presentation.py`.
 - [Technical presentation](Presentation.pdf) accompanies the live demo.
 - [Storage decisions](storage.md), [handout target](note-format.md) and [original checklist](requirements-checklist.md) preserve the design context.
 - [Verification output](evidence.txt) records the automated run. Reproduction commands are in the root README.
